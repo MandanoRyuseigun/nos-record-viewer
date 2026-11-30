@@ -183,6 +183,8 @@ h3{font-size:13px;margin:22px 0 8px;color:#c9cdd6;font-weight:600}
 .votes .hit{color:#8fe3a8;font-weight:700;margin-left:2px}
 #ptable.novote .vcol{display:none}
 .phead{display:flex;align-items:center;justify-content:space-between;max-width:1000px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12px;max-width:1000px}
+.phead h3 + .chip,.phead > .chip{margin-left:8px}
 .phead label{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:#c9cdd6}
 .phead input{accent-color:var(--acc)}
 /* 操作のヘルプ */
@@ -192,7 +194,17 @@ h3{font-size:13px;margin:22px 0 8px;color:#c9cdd6;font-weight:600}
 #help kbd{display:inline-block;min-width:22px;text-align:center;background:#111318;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:12px/1.5 inherit;margin-right:3px}
 .ctrl2 .sp{flex:1}
 .vote .cnt{min-width:36px;color:var(--sub)}
-.vote .by{color:var(--sub);font-size:12px}
+.vote .by{color:var(--sub);font-size:12px;display:flex;flex-wrap:wrap;gap:3px 4px}
+.vote .vres{padding:5px 10px;border-radius:6px;background:var(--panel2);margin-bottom:6px;font-weight:600}
+.vote .vres.ex{background:#1f3324}
+.vote .vres .dim{font-weight:400}
+.vote .vtag{font-size:11.5px;font-weight:400;color:var(--sub)}
+.vote .vtag.imp{color:var(--red)}
+.vote .vbar{display:inline-block;height:8px;border-radius:4px;background:var(--blue);align-self:flex-start;margin-top:6px;flex:none}
+.vote .vbar.skip{background:var(--line2)}
+.vote .vch{display:inline-flex;align-items:center;padding:0 6px;border:1px solid var(--line2);border-radius:5px;color:var(--text);white-space:nowrap}
+.vote .vch.imp{border-color:var(--red)}
+.vote .vch .hit{color:#8fe3a8;font-weight:700;margin-left:2px}
 .sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid;vertical-align:-1px;margin-right:5px}
 table{border-collapse:collapse;width:100%;max-width:1000px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 th{font-weight:500;font-size:11px;color:var(--sub);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
@@ -209,6 +221,10 @@ tbody tr.sel{background:#1c2438}
 #statsBtn.on{border-color:var(--acc);color:#cfe0ff;background:#1d2a47}
 .titlebar select,.sel2{background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:3px 6px;font-size:12.5px}
 .tw{max-width:1000px;overflow:auto;border-radius:8px}
+/* 表が横に続いているときは、続いている側の端を薄くする */
+.tw[data-more="r"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+.tw[data-more="l"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+.tw[data-more="lr"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 table.st{overflow:visible}
 .st .stk{position:sticky;z-index:2;background:var(--panel)}
 .st .stk-sel{width:34px;min-width:34px;max-width:34px}
@@ -301,6 +317,7 @@ table.st{overflow:visible}
 .hr .hh{display:flex;align-items:baseline;gap:6px;font-weight:700;font-size:13.5px;color:#d9c8ff;margin-bottom:3px}
 .hr .hd2{font-size:11px;color:var(--sub);margin:-1px 0 4px}
 .hr .row{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:2px 0}
+.hr .hnear{font-size:11px;color:#ffd27a;border:1px solid #6b5520;border-radius:999px;padding:0 6px;white-space:nowrap}
 .hr .row .m{flex:none;width:18px}
 .hr .row b{flex:none;min-width:64px}
 .hr .its{display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0}
@@ -340,7 +357,7 @@ table.st.vs td.win{font-weight:700;color:#ffe08a}
 .vh .vn.lnkv:hover{text-decoration:underline}
 #sCards,#pvCards,#vvCards{grid-template-columns:repeat(6,1fr)}
 #sCards .card:last-child .v{white-space:normal;font-size:13.5px;line-height:1.6} /* いちばん勝った人は、何人もいると折り返す */
-@media (max-width:1000px){#app{grid-template-columns:1fr;height:auto}#side{max-height:40vh}.cards{grid-template-columns:repeat(2,1fr)}.stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "opts" "ctrl" "below";gap:10px 0}.opts{width:100%}#sCards,#pvCards,#vvCards{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1000px){#app{grid-template-columns:1fr;height:auto}#side{max-height:none;border-right:none;border-bottom:1px solid var(--line)}#games{flex:none;height:46vh;min-height:220px;resize:vertical}.cards{grid-template-columns:repeat(2,1fr)}.stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "opts" "ctrl" "below";gap:10px 0}.opts{width:100%}#sCards,#pvCards,#vvCards{grid-template-columns:repeat(3,1fr)}}
 /* ================= 録画鑑賞モード ================= */
 #recOpen{width:100%;margin:0 0 8px}
 #recBox,#recBar,#recPanel,#recTab{display:none}
@@ -415,7 +432,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
     <input type="file" id="recFile" accept="video/*,.mkv" hidden>
     <div id="upd" hidden></div>
     <div id="bak" class="bak" hidden></div>
-    <div class="chips"><button class="chip on" data-f="all">すべて</button><button class="chip" data-f="marked">マーク済み</button><button class="chip" data-f="trash" id="trashChip" hidden title="一覧から消した試合（ここから戻せます）"></button></div>
+    <div class="chips"><button class="chip on" data-f="all" title="一覧から消した試合以外の、すべての試合">すべて</button><button class="chip" data-f="marked" title="★を付けた試合だけ（ゲーム内でマークした試合と、ビューアの右上の★で印を付けた試合）">マーク済み</button><button class="chip" data-f="trash" id="trashChip" hidden title="一覧から消した試合（ここから戻せます）"></button></div>
     <input id="q" placeholder="名前・役職・村や試合の名前・無効試合などで絞り込み">
     <div id="rf" class="rf" title="役職や陣営で試合を絞り込みます"><select id="rfRole"></select><select id="rfWho"></select><button class="edit" id="rfClear" title="役職の絞り込みをやめる" hidden>✕</button></div>
     <div class="rchips" id="resChips"><button class="chip" data-r="crewmate" title="クルーメイト勝利の試合だけ（もう一度押すと解除）">クルーメイト勝利</button><button class="chip" data-r="impostor" title="インポスター勝利の試合だけ（もう一度押すと解除）">インポスター勝利</button><button class="chip" data-r="nogame" title="無効試合だけ（もう一度押すと解除）">無効</button><label title="チェックすると、無効試合を一覧と統計に出しません（「無効」ボタンを押したときは出ます）"><input type="checkbox" id="hideNogame">無効を隠す</label></div>
@@ -501,27 +518,28 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <table id="ptable"><thead><tr><th>名前</th><th>役職</th><th>タスク</th><th style="text-align:right">キル</th><th>状態</th><th class="vcol">投票（数字は何回目の会議か）</th><th></th></tr></thead><tbody id="players"></tbody></table>
     </div>
     <div id="stats" hidden>
-      <div class="titlebar"><h1>統計</h1><span><label class="small" title="選ぶと、左の一覧の各試合に自分の役職と勝ち負けが出ます">自分 <select class="sel2" id="sMe"></select></label><button class="chip" id="cfgExport" title="まとめた名前・★マーク・視界の広さ・村や試合の名前・自分の名前・消した試合・村の分け方をファイルに保存します">⤓ 設定を書き出す</button> <button class="chip" id="cfgImport" title="書き出したファイルから、まとめた名前・★マーク・視界の広さ・村や試合の名前・自分の名前・消した試合・村の分け方を読み込みます">⤒ 設定を読み込む</button> <select id="sVil" title="集計する村"></select> <select id="sMap"></select> <button class="icon" id="statsClose" title="試合に戻る">✕</button></span></div>
+      <div class="titlebar"><h1>統計</h1><span><label class="small" title="選ぶと、左の一覧の各試合に自分の役職と勝ち負けが出ます">自分 <select class="sel2" id="sMe"></select></label><button class="chip" id="cfgExport" title="まとめた名前・★マーク・視界の広さ・村や試合の名前・自分の名前・消した試合・村の分け方・表示の設定（無効を隠す・統計の表に出す列）をファイルに保存します">⤓ 設定を書き出す</button> <button class="chip" id="cfgImport" title="書き出したファイルから、まとめた名前・★マーク・視界の広さ・村や試合の名前・自分の名前・消した試合・村の分け方・表示の設定を読み込みます">⤒ 設定を読み込む</button> <select id="sVil" title="集計する村"></select> <select id="sMap"></select> <button class="icon" id="statsClose" title="試合に戻る">✕</button></span></div>
       <input type="file" id="cfgFile" accept=".json,application/json" hidden>
       <div class="small" id="sScope" style="margin:-8px 0 12px"></div>
       <div class="cards" id="sCards"></div>
-      <div class="phead"><h3>プレイヤー</h3><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="find" id="sFind" placeholder="🔍 名前で探す" title="入れた名前の人を表のいちばん上に出します（「自分」の選択肢でも上に出ます）"><label class="small" title="持っている称号の数（★の称号・殿堂の1位・役職の第一人者）を「冠」の列に出します"><input type="checkbox" id="crownChk">👑 何冠かを出す</label><button class="chip" id="colBtn" title="プレイヤー表に出す項目を選びます"></button></span></div>
+      <div class="toc" id="sToc"><span class="dim">目次：</span><button class="chip" data-go="#sPlayersH">プレイヤー</button><button class="chip" data-go="#sRoleTitle">役職</button><button class="chip" data-go="#sRivalTitle">相手ごとの成績</button><button class="chip" data-go="#sTrendTitle">村ごとの推移</button><button class="chip" data-go="#sMapsH">マップ</button><button class="chip" data-go="#sHeatH">キルが起きた場所</button></div>
+      <div class="phead" id="sPlayersH"><h3>プレイヤー</h3><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="find" id="sFind" placeholder="🔍 名前で探す" title="入れた名前の人を表のいちばん上に出します（「自分」の選択肢でも上に出ます）"><label class="small" title="持っている称号の数（★の称号・殿堂の1位・役職の第一人者）を「冠」の列に出します"><input type="checkbox" id="crownChk">👑 何冠かを出す</label><button class="chip" id="colBtn" title="プレイヤー表に出す項目を選びます"></button><button class="chip" data-csv="sPlayers" title="この表を CSV ファイルにします（Excel で開けます。いま表に出している列と、いまの絞り込み・村のとおり）">⤓ CSV</button></span></div>
       <div id="colPick" class="colpick" hidden></div>
       <div class="small" style="margin:-4px 0 6px">行をクリックすると、下の「役職」がその人の成績になります。見出しをクリックで並べ替え。勝率は無効試合を除いて計算します。</div>
       <div id="mergeBar" class="small" style="margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:26px"></div>
       <div class="tw"><table class="st" id="sPlayers"></table></div>
-      <h3 id="sRoleTitle">役職</h3>
+      <div class="phead"><h3 id="sRoleTitle">役職</h3><button class="chip" data-csv="sRoles" title="この表を CSV ファイルにします（Excel で開けます）">⤓ CSV</button></div>
       <div class="small" style="margin:-4px 0 6px">割合はすべて「のべ人数」で割った、その役職になった<b>1人あたり</b>の値です（クルーメイトは1試合に約7人いるので、試合数より多くなります）。</div>
       <div class="tw"><table class="st" id="sRoles"></table></div>
-      <h3 id="sRivalTitle">相手ごとの成績</h3>
+      <div class="phead"><h3 id="sRivalTitle">相手ごとの成績</h3><button class="chip" data-csv="sRivals" title="この表を CSV ファイルにします（Excel で開けます）">⤓ CSV</button></div>
       <div class="small" id="sRivalNote" style="margin:-4px 0 6px"></div>
       <div class="tw"><table class="st" id="sRivals"></table></div>
       <h3 id="sTrendTitle">村ごとの推移</h3>
       <div class="small" id="sTrendNote" style="margin:-4px 0 6px"></div>
       <div class="chartbox" id="sTrend"></div>
-      <h3>マップ</h3>
+      <div class="phead" id="sMapsH"><h3>マップ</h3><button class="chip" data-csv="sMaps" title="この表を CSV ファイルにします（Excel で開けます）">⤓ CSV</button></div>
       <div class="tw"><table class="st" id="sMaps"></table></div>
-      <h3>キルが起きた場所</h3>
+      <h3 id="sHeatH">キルが起きた場所</h3>
       <div class="heatbar"><select class="sel2" id="hMap"></select><select class="sel2" id="hMode"></select><span class="small" id="hNote"></span></div>
       <div class="mapbox" id="heatBox"><canvas id="heat"></canvas></div>
     </div>
@@ -930,7 +948,7 @@ const saveFold = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([..
 // ---- 自分の名前：選ぶと一覧に自分の役職と勝ち負けが出る ----
 const ME_KEY = 'nos-viewer-me';
 let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch(_) {}
-function setMe(n){ me = n; noteChange(); try { if(n) localStorage.setItem(ME_KEY, n); else localStorage.removeItem(ME_KEY); } catch(_) {} renderList(); }
+function setMe(n){ me = n; noteChange(); try { if(n) localStorage.setItem(ME_KEY, n); else localStorage.removeItem(ME_KEY); } catch(_) {} renderList(); if(cur) renderPlayers(); } // 試合の画面の「自分」欄も合わせる
 // 一覧に役職と勝ち負けを出す人：試合の画面でプレイヤーを選んでいればその人、いなければ「自分」
 // 選んだ人は、別の試合に移っても（同じ名前の人がいれば）選んだままにする
 let pickedName = null;
@@ -985,8 +1003,9 @@ function listed(f = filter){ // 左の一覧に出ている試合（絞り込み
   // スペースで区切った言葉を、全部含む試合だけ出す（例：「まんだ シェリフ」）
   const words = $('#q').value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
   return games.filter(g => f === 'trash' ? isHidden(g) : !isHidden(g) && (f !== 'marked' || isMarked(g)))
-    .filter(g => resF ? g.cond === resF : !(hideNogame && g.cond === 'nogame' && f !== 'trash'))
-    .filter(roleMatch).filter(g => {
+    // 消した試合の一覧では、勝敗・役職の絞り込みを効かせない（戻したい試合が見つからなくならないように）
+    .filter(g => f === 'trash' || (resF ? g.cond === resF : !(hideNogame && g.cond === 'nogame')))
+    .filter(g => f === 'trash' || roleMatch(g)).filter(g => {
       if(!words.length) return true;
       // 村や試合の名前・勝敗（「無効試合」など）・マップ名・プレイヤーの名前と役職から探す
       const hay = (villageName(g.village) + ' ' + gameName(g) + ' ' + resText(g) + ' ' + (MAPS[g.rec.mapId] ?? '') + ' ' +
@@ -1346,15 +1365,44 @@ function renderBelow(){
   } else {
     const m = step.m;
     let h = `<div class="vote"><div style="margin-bottom:6px"><b>${esc(EVT[m.start.detailTranslationKey])}</b> <span class="dim">${esc(evDetail(m.start))}</span></div>`;
-    for(const v of m.votes){
-      const by = new Map();
-      for(const x of v.votes){ if(!by.has(x.votedForId)) by.set(x.votedForId, []); by.get(x.votedForId).push(x.voterId); }
-      [...by.entries()].sort((a,b) => (a[0]>=253) - (b[0]>=253) || b[1].length - a[1].length).forEach(([tg, vs]) => {
-        h += `<div class="row"><span class="tg">${tg>=253?`<span class="dim">${esc(pname(tg))}</span>`:pchip(tg)}</span><span class="cnt">${vs.length}票</span><span class="by">${vs.map(pchip).join('　')}</span></div>`;
-      });
-    }
+    // 投票を数える（記録では1つの会議に投票は1回。念のため複数あっても全部を数える）
+    const all = m.votes.flatMap(v => v.votes || []);
+    const by = new Map();
+    for(const x of all){ if(x.votedForId === 254) continue; if(!by.has(x.votedForId)) by.set(x.votedForId, []); by.get(x.votedForId).push(x.voterId); }
+    const people = [...by.entries()].filter(([tg]) => tg < 253).sort((a, b) => b[1].length - a[1].length);
+    const nSkip = (by.get(253) || []).length, top = people.length ? people[0][1].length : 0;
+    // 結果：追放されたら、その人と陣営・票の差を先頭に出す。追放なしなら理由（同票・スキップ）も出す
     const ex = m.events.filter(e => e.detailTranslationKey === 'statistics.events.exiled');
-    h += `<div style="margin-top:8px">結果: ${ex.length ? ex.map(e => (e.targetIds||[]).map(pchip).join('・')).join('、') + ' を追放' : '<span class="dim">追放なし</span>'}</div>`;
+    const teamTag = id => { const p = cur.players.get(id); if(!p) return ''; const t = teamOf(cur, p);
+      return ` <span class="vtag ${t}">${esc(plain(p.roleText) || '')}${t === 'imp' ? '（インポスター陣営）' : t === 'other' ? '（第三陣営）' : '（クルー陣営）'}</span>`; };
+    if(ex.length){
+      const ids = ex.flatMap(e => e.targetIds || []);
+      const exN = ids.length === 1 && by.has(ids[0]) ? by.get(ids[0]).length : 0;
+      const second = Math.max(nSkip, ...people.filter(([tg]) => !ids.includes(tg)).map(([, vs]) => vs.length), 0);
+      h += `<div class="vres ex">${ids.map(id => pchip(id) + teamTag(id)).join('・')} を追放${exN ? `<span class="dim">　${exN}対${second}</span>` : ''}</div>`;
+    } else {
+      const tie = people.length > 1 && people[1][1].length === top;
+      // スキップが最多票以上ならスキップが理由。そうでなく上位が並んだら同票
+      const why = !all.length ? '投票の記録なし' : !top && !nSkip ? '全員が未投票' : !top ? '全員スキップ' : nSkip > top ? `スキップのほうが多い（${nSkip}対${top}）` : nSkip === top ? `スキップと同数（${top}票）` : tie ? `同票（${top}票ずつ）` : '';
+      h += `<div class="vres">追放なし${why ? `<span class="dim">　${why}</span>` : ''}</div>`;
+    }
+    // 票の棒：人への票を多い順、スキップはいちばん下
+    const most = Math.max(top, nSkip, 1);
+    const voterChip = (id, tg) => { const p = cur.players.get(id); if(!p) return `<span class="vch">${esc(pname(id))}</span>`;
+      const t = teamOf(cur, p), tp = tg < 253 ? cur.players.get(tg) : null;
+      const hit = tp && t === 'crew' && teamOf(cur, tp) === 'imp';
+      return `<span class="vch${t === 'imp' ? ' imp' : ''}" title="${t === 'imp' ? 'インポスター陣営の票' : hit ? 'クルー陣営がインポスター陣営に入れた票' : ''}">${pchip(id)}${hit ? '<span class="hit">✓</span>' : ''}</span>`; };
+    const row = (tg, vs) => `<div class="row"><span class="tg">${tg >= 253 ? `<span class="dim">${esc(pname(tg))}</span>` : pchip(tg)}</span><span class="vbar${tg >= 253 ? ' skip' : ''}" style="width:${Math.round(vs.length / most * 90) + 4}px"></span><span class="cnt">${vs.length}票</span><span class="by">${vs.map(id => voterChip(id, tg)).join('')}</span></div>`;
+    for(const [tg, vs] of people) h += row(tg, vs);
+    if(nSkip) h += row(253, by.get(253));
+    // 未投票の人と、死んでいて投票できない人
+    const none = all.filter(x => x.votedForId === 254).map(x => x.voterId);
+    const dead = [...deadAt(m.start.time + 0.01)].filter(id => cur.players.has(id));
+    const foot = [];
+    if(none.length) foot.push(`未投票：${none.map(pchip).join('　')}`);
+    if(dead.length) foot.push(`<span class="dim">投票できない（死亡）：${dead.map(id => esc(pname(id))).join('　')}</span>`);
+    if(foot.length) h += `<div class="small" style="margin-top:6px">${foot.join('　／　')}</div>`;
+    if(all.length) h += `<div class="small dim" style="margin-top:4px">赤い枠＝インポスター陣営の票　✓＝クルー陣営がインポスター陣営に入れた票</div>`;
     const others = m.events.filter(e => e.detailTranslationKey !== 'statistics.events.exiled');
     if(others.length) h += others.map(e => `<div class="small">${esc(EVT[e.detailTranslationKey] || e.detailTranslationKey)} ${esc(evDetail(e))}</div>`).join('');
     b.innerHTML = h + '</div>';
@@ -1423,7 +1471,8 @@ function resetAllAliases(){
 }
 // ---- 設定の書き出し・読み込み（まとめた名前と★マーク。別のブラウザや PC に引き継ぐ用）----
 function exportSettings(){
-  const data = { app: 'nos-record-viewer', kind: 'settings', version: 1, exportedAt: new Date().toISOString(), aliases, marks: markOverrides, vision: visionMul, names, me, hidden: [...hiddenIds], villageEdits: { cuts: [...villageEdits.cuts], joins: [...villageEdits.joins] } };
+  const data = { app: 'nos-record-viewer', kind: 'settings', version: 1, exportedAt: new Date().toISOString(), aliases, marks: markOverrides, vision: visionMul, names, me, hidden: [...hiddenIds], villageEdits: { cuts: [...villageEdits.cuts], joins: [...villageEdits.joins] },
+    view: { hideNogame, statColsHidden: [...hiddenCols] } }; // 表示の設定（無効を隠す・統計の表に出す列）
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const d = new Date(), a = document.createElement('a');
   a.href = url; a.download = `nos-viewer-settings_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
@@ -1459,6 +1508,11 @@ function importSettingsBody(text, auto){
     saveNames();
   }
   if(typeof d.me === 'string' && d.me && !me) setMe(d.me);
+  // 表示の設定（2.05 から）：ファイルにあれば、そのとおりにする
+  if(isMap(d.view)){
+    if(typeof d.view.hideNogame === 'boolean'){ hideNogame = d.view.hideNogame; $('#hideNogame').checked = hideNogame; try { localStorage.setItem(NOGAME_KEY, hideNogame ? '1' : '0'); } catch(_) {} }
+    if(Array.isArray(d.view.statColsHidden)){ hiddenCols = new Set(d.view.statColsHidden.filter(x => typeof x === 'string')); try { localStorage.setItem(COLS_KEY, JSON.stringify([...hiddenCols])); } catch(_) {} }
+  }
   let nH = 0;
   if(Array.isArray(d.hidden)){ for(const id of d.hidden) if(typeof id === 'string' && !hiddenIds.has(id)){ hiddenIds.add(id); nH++; } saveHidden(); }
   if(isMap(d.villageEdits)){
@@ -1503,6 +1557,56 @@ function checkBackupReminder(){
   $('#bakX').onclick = () => { p.snooze = Date.now() + REMIND_AFTER; try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch(_) {} el.hidden = true; };
 }
 $('#cfgExport').onclick = exportSettings;
+// ---- 表が横に続いているかの印（.tw の端を薄くする）----
+function twHint(el){
+  const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+  const v = (l ? 'l' : '') + (r ? 'r' : '');
+  if(v) el.dataset.more = v; else delete el.dataset.more;
+}
+const twAll = () => document.querySelectorAll('.tw').forEach(twHint);
+document.addEventListener('scroll', e => { if(e.target.classList && e.target.classList.contains('tw')) twHint(e.target); }, true);
+addEventListener('resize', twAll);
+// 画面が描き変わったら確かめ直す（再生中に何度も変わるので、0.25秒に1回まで）
+{ let q = 0; new MutationObserver(() => { if(!q) q = setTimeout(() => { q = 0; twAll(); }, 250); }).observe(document.body, { childList: true, subtree: true }); }
+// ---- 統計の目次と CSV 書き出し ----
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if(go){ const t = $(go.dataset.go); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const cv = e.target.closest('[data-csv]');
+  if(cv) downloadCsv(cv.dataset.csv);
+});
+// 表を CSV にする。率は「67%」（Excel で数として扱える）と「内訳」（4（6中））の2列に分ける
+function downloadCsv(id){
+  const el = $('#' + id), d = el && el._csv;
+  if(!d || !d.rows.length){ toast('書き出す行がありません'); return; }
+  const cols = d.cols.filter(c => c.k !== 'sel');
+  const tmp = document.createElement('div');
+  const text = html => { tmp.innerHTML = html; tmp.querySelectorAll('.ttl,.ttls,button').forEach(x => x.remove()); return tmp.textContent.replace(/\s+/g, ' ').trim(); };
+  const RATE = /^(-?\d+(?:\.\d+)?)%（(\d+)\/(\d+)）$/;
+  const cells = d.rows.map(r => cols.map(c => text(c.h(r))));
+  // 率の列：全部の行が「N%（a/b）」か「—」なら、内訳の列を足す
+  const isRate = cols.map((c, j) => cells.some(row => RATE.test(row[j])) && cells.every(row => RATE.test(row[j]) || /^[—-]?$/.test(row[j])));
+  const head = [], body = cells.map(() => []);
+  cols.forEach((c, j) => {
+    const lb = plain(c.label).replace(/[▼▲]/g, '').trim() || c.k;
+    head.push(lb); if(isRate[j]) head.push(lb + '（内訳）');
+    cells.forEach((row, i) => {
+      const m = row[j].match(RATE);
+      if(isRate[j]){ body[i].push(m ? m[1] + '%' : ''); body[i].push(m ? `${m[2]}（${m[3]}中）` : ''); }
+      else body[i].push(/^[—-]$/.test(row[j]) ? '' : row[j].replace(/^👑/, ''));
+    });
+  });
+  // 名前などが数式と見なされないように、= + - @ で始まる文字（数でないもの）の頭に ' を付ける
+  const q = v => { v = String(v); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?%?$/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const title = { sPlayers: 'プレイヤー', sRoles: '役職', sRivals: '相手ごとの成績', sMaps: 'マップ' }[id] || id;
+  const scope = ($('#sScope').textContent || '').trim();
+  const lines = [[`${title}（NoS戦歴ビューア ${VERSION}）`], [scope], [], head, ...body].map(r => r.map(q).join(','));
+  const dt = new Date(), name = `nos-stats_${title}_${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}.csv`;
+  const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(`「${title}」の表を CSV にしました（ダウンロードフォルダの ${name}）`);
+}
 $('#cfgImport').onclick = () => $('#cfgFile').click();
 $('#cfgFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f) importSettings(await f.text()); };
 
@@ -1625,13 +1729,18 @@ function sortTable(id, cols, rows, onRow, re = renderStats){
   const pin = onRow && onRow.pin;
   if(pin) rows = rows.filter(pin).concat(rows.filter(r => !pin(r)));
   const el = $('#' + id);
+  el._csv = { cols, rows }; // CSV に書き出す用
   // 横にスクロールしても名前の列（とチェック欄）が左に残るように固定する
   const nStick = cols[0].k === 'sel' ? 2 : 1;
   const stk = i => i >= nStick ? { cls: '', css: '' } :
     { cls: ' stk' + (i === nStick - 1 ? ' stk-last' : '') + (cols[i].k === 'sel' ? ' stk-sel' : ''), css: ` style="left:${i === 0 ? 0 : 34}px"` };
-  el.innerHTML = `<thead><tr>${cols.map((c, i) => `<th data-k="${c.k}" class="${c.k===st.k?'on':''}${stk(i).cls}"${stk(i).css}${c.tip ? ` title="${esc(c.tip)}"` : ''}>${c.label}${c.k===st.k?(st.d<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead>` +
+  el.innerHTML = `<thead><tr>${cols.map((c, i) => `<th data-k="${c.k}" tabindex="0" class="${c.k===st.k?'on':''}${stk(i).cls}"${stk(i).css}${c.tip ? ` title="${esc(c.tip)}"` : ''}>${c.label}${c.k===st.k?(st.d<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead>` +
     `<tbody>${rows.map((r, i) => `<tr data-i="${i}" class="${onRow && onRow.sel(r) ? 'sel' : ''}${pin && pin(r) ? ' hit' : ''}">${cols.map((c, j) => `<td class="${c.num?'num':''}${stk(j).cls}"${stk(j).css}>${c.h(r)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="dim">データなし</td></tr>`}</tbody>`;
-  el.querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if(st.k === k) st.d *= -1; else { st.k = k; st.d = -1; } re(); });
+  // 見出しの並べ替えは、キーボード（Tab で選んで Enter かスペース）でもできる
+  el.querySelectorAll('th').forEach(th => {
+    th.onclick = () => { const k = th.dataset.k, kb = th === document.activeElement; if(st.k === k) st.d *= -1; else { st.k = k; st.d = -1; } re(); const n = kb && $(`#${id} th[data-k="${k}"]`); if(n) n.focus(); };
+    th.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); th.onclick(); } };
+  });
   if(onRow) el.querySelectorAll('tbody tr[data-i]').forEach(tr => tr.onclick = e => { if(e.target.closest('input,button,label')) return; onRow.click(rows[+tr.dataset.i]); });
 }
 function swatch(c){ c = c || pcol(null); return `<span class="sw" style="background:${cssColor(c.main)};border-color:${cssColor(c.shadow)}"></span>`; }
@@ -1691,7 +1800,7 @@ function renderStats(){
     ['平均試合時間', ov.n ? fmtSec(ov.dur / ov.n) : '-'],
     ['いちばん勝った人', (() => { // 勝ち数がいちばん多い人。同じ勝ち数の人が何人もいれば全員出す（多いときは3人まで＋ほか○人）
       const max = Math.max(0, ...S.P.map(p => p.w));
-      if(!max) return '-';
+      if(!max) return S.P.length ? '<span class="small">まだ誰も勝っていません</span>' : '-';
       const tops = S.P.filter(p => p.w === max).sort((a, b) => a.name.localeCompare(b.name));
       const nw = h => `<span style="white-space:nowrap">${h}</span>`;
       const shown = tops.slice(0, 3).map(p => nw(`${swatch(p.color)}${esc(p.name)}`)).join(' ');
@@ -2679,7 +2788,7 @@ function renderVillagePage(){
     ['遊んだ時間', fmtMin(Math.max(0, (last.ended - first.started) / 1000))],
     ['クルーメイト勝利', valid.length ? `${crewW}<span class="small">（${pct(crewW, valid.length)}%）</span>` : '-'],
     ['インポスター勝利', valid.length ? `${impW}<span class="small">（${pct(impW, valid.length)}%）</span>` : '-'],
-    ['参加者', `${people.size}人`],
+    ['参加者', (() => { const nv = [...people.values()].filter(x => !x.n).length; return `${people.size - nv}人${nv ? `<span class="small">（ほかに無効試合だけ ${nv}人）</span>` : ''}`; })()],
     ['平均試合時間', fmtSec(vg.reduce((s, g) => s + durOf(g), 0) / vg.length)],
   ].map(([k, val]) => `<div class="card"><div class="k">${k}</div><div class="v">${val}</div></div>`).join('');
 
@@ -3173,6 +3282,8 @@ function hofRank(rec, items){
   return out;
 }
 function computeHof(list){ const E = hofEntries(list); return HOF.map(rec => ({ rec, rows: hofRank(rec, E[rec.id]) })); }
+// 殿堂の「あと少し」：これから伸びる通算の記録だけ、2位・3位に「1位まであと○」を添える（通算の試合数は自分がいちばんになるので除く）
+const NEAR_IDS = new Set(['totalWins', 'totalKills', 'totalEmergency', 'totalAwards']);
 
 // 役職ごとの成績（list は無効試合を除いた試合）
 function roleTable(list){
@@ -3341,7 +3452,8 @@ function renderHallRecords(list){
   $('#hfRec').innerHTML = list.length ? '<div class="hof">' + hallRes.filter(x => x.rows.length).map(({ rec, rows }) => {
     const body = rows.length ? rows.map(row => {
       const shown = row.items.slice(0, 4);
-      return `<div class="row"><span class="m">${MEDAL[row.rank - 1]}</span><b>${esc(rec.fmt(row.v))}</b><span class="its">${shown.map(it => `<span class="it">${who(it)} ${where(it)}</span>`).join('')}${row.items.length > 4 ? `<span class="small">ほか${row.items.length - 4}件</span>` : ''}</span></div>`;
+      const near = NEAR_IDS.has(rec.id) && row.rank > 1 ? `<span class="hnear" title="1位に並ぶまで">あと${esc(rec.fmt(rows[0].v - row.v))}</span>` : '';
+      return `<div class="row"><span class="m">${MEDAL[row.rank - 1]}</span><b>${esc(rec.fmt(row.v))}</b>${near}<span class="its">${shown.map(it => `<span class="it">${who(it)} ${where(it)}</span>`).join('')}${row.items.length > 4 ? `<span class="small">ほか${row.items.length - 4}件</span>` : ''}</span></div>`;
     }).join('') : '<div class="dim small">まだ記録がありません</div>';
     return `<div class="hr"><div class="hh"><span>${rec.icon}</span><span>${esc(rec.name)}</span></div>${rec.desc ? `<div class="hd2">${esc(rec.desc)}</div>` : ''}${body}</div>`;
   }).join('') + '</div>' + (empty.length ? `<div class="hfempty">まだ記録が無いもの：${empty.map(({ rec }) => `<span title="${esc(rec.desc || '')}">${rec.icon} ${esc(rec.name)}</span>`).join('　')}</div>` : '') : '<div class="dim">この範囲には数えられる試合がありません</div>';
@@ -4218,11 +4330,12 @@ function dotBody(x, y, h, c){
 
 // ================= 新しいバージョンのお知らせ =================
 // 開いたときに GitHub で最新版の番号だけを確かめる（半日に1回。こちらから送るものはありません）
-const VERSION = '2.0';
+const VERSION = '2.05';
 const REPO = 'MandanoRyuseigun/nos-record-viewer';
 const UPD_KEY = 'nos-viewer-update';
 $('#ver').textContent = 'v' + VERSION;
-const verNum = s => String(s || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+// 2つ目からの数は小数として比べる（2.05 は 2.0 より新しく、2.1 より古い）
+const verNum = s => String(s || '').replace(/^v/i, '').split('.').map((n, i) => i === 0 ? (parseInt(n, 10) || 0) : (parseFloat('0.' + n.replace(/\D/g, '')) || 0));
 const isNewer = (a, b) => { const x = verNum(a), y = verNum(b); for(let i = 0; i < Math.max(x.length, y.length); i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 async function checkUpdate(){
   let c = {};
