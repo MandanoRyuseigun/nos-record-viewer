@@ -184,6 +184,8 @@ h3{font-size:13px;margin:22px 0 8px;color:#c9cdd6;font-weight:600}
 #ptable.novote .vcol{display:none}
 .phead{display:flex;align-items:center;justify-content:space-between;max-width:1000px}
 .toc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12px;max-width:1000px}
+.toc[hidden]{display:none}
+#pvToc{margin-top:10px}
 .phead h3 + .chip,.phead > .chip{margin-left:8px}
 .phead label{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:#c9cdd6}
 .phead input{accent-color:var(--acc)}
@@ -263,6 +265,8 @@ table.st{overflow:visible}
 #shotMenu[hidden]{display:none}
 #shotMenu label{display:flex;align-items:center;gap:5px;cursor:pointer}
 #shotMenu input{accent-color:var(--acc)}
+#shotPrev{display:block;max-width:100%;max-height:520px;border:1px solid var(--line);border-radius:6px}
+#shotPrev[hidden]{display:none}
 #shotBtn.on{border-color:var(--acc);color:#cfe0ff;background:#1d2a47}
 /* ---- プレイヤーページ・村のページ（1.7）---- */
 #pvBtn.on{border-color:var(--acc);color:#cfe0ff;background:#1d2a47}
@@ -301,6 +305,7 @@ table.st{overflow:visible}
 .flow i{display:inline-block;width:14px;height:14px;border-radius:3px;font-style:normal;font-size:10px;line-height:14px;text-align:center;color:#fff;font-weight:700}
 .flow i.c{background:#2f6fb0}.flow i.r{background:#b03a3a}.flow i.o{background:#7a5bb0}.flow i.n{background:#3a3f4c}
 .flow i.lose{opacity:.45}
+.flow i[data-fg]{cursor:pointer}.flow i[data-fg]:hover,.flow i[data-fg]:focus-visible{outline:2px solid #fff;outline-offset:-1px}
 .tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;margin:0 3px 2px 0;white-space:nowrap}
 .tag.good{background:#1f3d2a;color:#8fe3a8}.tag.bad{background:#3a2226;color:#ff9a9a}.tag.red{background:#3d1d22;color:#ff8b8b}.tag.blue{background:#172d45;color:#8cc8ff}
 .vhl{display:flex;flex-direction:column;gap:5px;max-width:1000px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:9px 14px;font-size:12.5px}
@@ -323,6 +328,10 @@ table.st{overflow:visible}
 .hr .its{display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0}
 .hr .it{white-space:nowrap}
 .hfn{cursor:pointer;white-space:nowrap}.hfn:hover{text-decoration:underline}
+/* 殿堂の「ほか○件」：押すと残りが開く */
+.hmore{display:inline-block;font-size:12px;vertical-align:baseline}
+.hmore summary{cursor:pointer;color:var(--sub);font-size:11.5px}.hmore summary:hover{color:var(--text)}
+.hmore[open]{display:block;width:100%}
 /* 称号 */
 .ttl{display:inline-block;border:1px solid #6b5a1f;color:#ffe08a;background:#2c2612;border-radius:10px;padding:0 8px;font-size:11.5px;font-weight:600;margin-left:8px;vertical-align:middle;white-space:nowrap;line-height:1.6}
 .ttl.s{font-size:10.5px;padding:0 6px;margin-left:5px;font-weight:500}
@@ -461,6 +470,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
         <button class="chip on" id="shotSave">⤓ 画像を保存</button>
         <button class="chip" id="shotCopy">⧉ コピー</button>
         <span class="small">マップは、いま表示している場面（再生位置）が写ります。</span>
+        <div style="width:100%"><img id="shotPrev" alt="画像の見本" hidden></div>
       </div>
       <div class="result" id="result"></div>
       <div class="hl" id="hl"></div>
@@ -549,6 +559,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <div id="pvShotMenu" class="shotmenu" hidden></div>
       <div class="sub" id="pvScope"></div>
       <div class="cards" id="pvCards"></div>
+      <div class="toc" id="pvToc"><span class="dim">目次：</span><button class="chip" data-go="#pview h3[data-fold=awards]">受賞</button><button class="chip" data-go="#pview h3[data-fold=titles]">称号</button><button class="chip" data-go="#pview h3[data-fold=best]">自己ベスト</button><button class="chip" data-go="#pview h3[data-fold=total]">累計</button><button class="chip" data-go="#pview h3[data-fold=roles]">役職ごとの成績</button><button class="chip" data-go="#pview h3[data-fold=trend]">勝率の推移</button><button class="chip" data-go="#pview h3[data-fold=pairs]">相性</button><button class="chip" data-go="#pview h3[data-fold=meet]">会議とシェリフ</button><button class="chip" data-go="#pview h3[data-fold=heat]">キルの場所</button><button class="chip" data-go="#pview h3[data-fold=games]">最近の試合</button></div>
       <h3 data-fold="awards">受賞</h3>
       <div class="small" style="margin:-4px 0 6px">選んでいる村ごとに表彰を出して、この人がもらった賞を数えています。</div>
       <div id="pvAwards"></div>
@@ -1001,15 +1012,16 @@ $('#rfClear').onclick = () => { roleF.role = ''; roleF.who = 'any'; renderList()
 
 function listed(f = filter){ // 左の一覧に出ている試合（絞り込み後）
   // スペースで区切った言葉を、全部含む試合だけ出す（例：「まんだ シェリフ」）
-  const words = $('#q').value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+  // ひらがな・カタカナ、大文字・小文字は区別しない
+  const words = nfold($('#q').value).split(/[\s　]+/).filter(Boolean);
   return games.filter(g => f === 'trash' ? isHidden(g) : !isHidden(g) && (f !== 'marked' || isMarked(g)))
     // 消した試合の一覧では、勝敗・役職の絞り込みを効かせない（戻したい試合が見つからなくならないように）
     .filter(g => f === 'trash' || (resF ? g.cond === resF : !(hideNogame && g.cond === 'nogame')))
     .filter(g => f === 'trash' || roleMatch(g)).filter(g => {
       if(!words.length) return true;
       // 村や試合の名前・勝敗（「無効試合」など）・マップ名・プレイヤーの名前と役職から探す
-      const hay = (villageName(g.village) + ' ' + gameName(g) + ' ' + resText(g) + ' ' + (MAPS[g.rec.mapId] ?? '') + ' ' +
-        [...g.players.values()].map(p => p.name + ' ' + canon(p.name) + ' ' + plain(p.roleText) + ' ' + p.roleId).join(' ')).toLowerCase();
+      const hay = nfold(villageName(g.village) + ' ' + gameName(g) + ' ' + resText(g) + ' ' + (MAPS[g.rec.mapId] ?? '') + ' ' +
+        [...g.players.values()].map(p => p.name + ' ' + canon(p.name) + ' ' + plain(p.roleText) + ' ' + p.roleId).join(' '));
       return words.every(w => hay.includes(w));
     });
 }
@@ -1062,13 +1074,17 @@ function renderList(){
   }
   // 絞り込み中は、出ている試合をまとめて消せる（例：「無効試合」で絞り込んで全部消す）
   if((q || resF || roleF.role) && show.size && filter !== 'trash') html = `<div style="padding:0 2px 8px"><button class="chip" id="delShown" title="いま一覧に出ている試合を、まとめて一覧から消します（ビューアの中だけ。「消した試合」から戻せます）">🗑 絞り込んだ ${show.size} 試合をまとめて消す</button></div>` + html;
+  // 絞り込み中は、出ている試合の数と、まとめて解除するボタンを出す（消した試合の一覧では検索だけが効く）
+  if(q || (filter !== 'trash' && (resF || roleF.role))) html = `<div class="small" style="padding:2px 4px 6px;display:flex;align-items:center;gap:6px"><span style="flex:1">${show.size}試合（絞り込み中）</span><button class="edit" id="clearFilter" title="検索の言葉・勝敗・役職の絞り込みをまとめて解除します">✕ 解除</button></div>` + html;
   if(filter === 'trash') html = `<div class="small" style="padding:2px 4px 8px">一覧から消した試合です。試合を選んで右上の ↩、または村の ↩ で一覧に戻せます。</div>` + html;
-  $('#games').innerHTML = html || (filter === 'trash' ? '<div class="dim" style="padding:8px">消した試合はありません</div>' : '<div class="dim" style="padding:8px">該当なし</div>');
+  if(!show.size) html += filter === 'trash' && !q ? '<div class="dim" style="padding:8px">消した試合はありません</div>' : '<div class="dim" style="padding:8px">該当なし</div>';
+  $('#games').innerHTML = html;
   // 「消した試合」のボタンは、消した試合があるときだけ出す
   const tb = $('#trashChip'); tb.hidden = !hiddenIds.size && filter !== 'trash';
   tb.textContent = `🗑 消した試合（${games.filter(isHidden).length}）`;
 }
 $('#games').addEventListener('click', e => {
+  if(e.target.closest('#clearFilter')){ $('#q').value = ''; resF = ''; roleF.role = ''; roleF.who = 'any'; renderList(); return; }
   if(e.target.closest('#delShown')){ const list = listed(); setHidden(list, true, `絞り込んだ ${list.length} 試合`); return; }
   const vj = e.target.closest('[data-vjoin]');
   if(vj){ e.stopPropagation(); joinPrevVillage(villages.find(x => x.id === vj.dataset.vjoin)); return; }
@@ -1106,7 +1122,9 @@ $('#games').addEventListener('click', e => {
   if(vh){ const id = vh.dataset.v; if(folded.has(id)) folded.delete(id); else folded.add(id); saveFold(); renderList(); return; }
   const el = e.target.closest('.g'); if(el) select(games.find(x => x.id === el.dataset.id));
 });
-$('#q').addEventListener('input', renderList);
+// 統計やプレイヤーページなどを開いているあいだは作り直しに時間がかかるので、打ち終わるのを少し待つ
+let qTimer = 0;
+$('#q').addEventListener('input', () => { clearTimeout(qTimer); if(statsOpen || pageOpen) qTimer = setTimeout(renderList, 250); else renderList(); });
 document.querySelectorAll('#side .chip[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#side .chip[data-f]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
 $('#reload').onclick = () => location.reload();
 
@@ -1331,7 +1349,7 @@ function renderPlayers(){
     const d = deathEvent(g, p.playerId), w = d && whereAt(g, d.time);
     if(w) jumps.push(w);
     return `<tr data-id="${p.playerId}" class="${p.playerId===selPlayer?'sel':''}">`+
-      `<td>${pchip(p.playerId)}${p.isHost?' <span class="small">ホスト</span>':''}</td><td>${rich(p.roleText)}${p.moreInformation?'<div class="small">'+rich(p.moreInformation)+'</div>':''}</td>`+
+      `<td style="white-space:nowrap">${pchip(p.playerId)}${p.isHost?' <span class="small">ホスト</span>':''} <button class="pv" data-pv="${esc(canon(p.name))}" title="この人のページを開く">👤</button></td><td>${rich(p.roleText)}${p.moreInformation?'<div class="small">'+rich(p.moreInformation)+'</div>':''}</td>`+
       `<td>${taskCell(p)}</td>`+
       `<td style="text-align:right;font-variant-numeric:tabular-nums">${kills.get(p.playerId) || '<span class="dim">-</span>'}</td>`+
       `<td>${esc(PSTATE[p.stateTranslationKey] || p.stateTranslationKey)}${p.killerId!=null && p.killerId !== p.playerId?` <span class="small">← ${esc(pname(p.killerId))}</span>`:''}`+
@@ -1344,6 +1362,8 @@ function renderPlayers(){
   $('#players').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = e => {
     const j = e.target.closest('.when');
     if(j){ jumps[+j.dataset.j].go(); return; }
+    const pv = e.target.closest('[data-pv]');
+    if(pv){ openPlayer(pv.dataset.pv, false); return; }
     const id = +tr.dataset.id; pickPlayer(selPlayer === id ? null : id);
   });
 }
@@ -1507,11 +1527,12 @@ function importSettingsBody(text, auto){
     for(const kind of ['villages', 'games']) if(isMap(d.names[kind])) for(const [k, v] of Object.entries(d.names[kind])) if(typeof v === 'string' && v.trim()){ names[kind][k] = v.trim().slice(0, 40); nN++; }
     saveNames();
   }
+  const hadMe = me; // 読み込む前の「自分」（知らせに使う）
   if(typeof d.me === 'string' && d.me && !me) setMe(d.me);
   // 表示の設定（2.05 から）：ファイルにあれば、そのとおりにする
   if(isMap(d.view)){
     if(typeof d.view.hideNogame === 'boolean'){ hideNogame = d.view.hideNogame; $('#hideNogame').checked = hideNogame; try { localStorage.setItem(NOGAME_KEY, hideNogame ? '1' : '0'); } catch(_) {} }
-    if(Array.isArray(d.view.statColsHidden)){ hiddenCols = new Set(d.view.statColsHidden.filter(x => typeof x === 'string')); try { localStorage.setItem(COLS_KEY, JSON.stringify([...hiddenCols])); } catch(_) {} }
+    if(Array.isArray(d.view.statColsHidden)){ hiddenCols = new Set(d.view.statColsHidden.filter(x => typeof x === 'string' && !FIXED_COLS.has(x))); try { localStorage.setItem(COLS_KEY, JSON.stringify([...hiddenCols])); } catch(_) {} }
   }
   let nH = 0;
   if(Array.isArray(d.hidden)){ for(const id of d.hidden) if(typeof id === 'string' && !hiddenIds.has(id)){ hiddenIds.add(id); nH++; } saveHidden(); }
@@ -1528,7 +1549,17 @@ function importSettingsBody(text, auto){
   renderStats(); renderList(); renderStar(); if(cur) renderTitle();
   if(cur && isHidden(cur) && filter !== 'trash'){ const g = listed()[0]; if(g) select(g); }
   try { if(d.exportedAt) localStorage.setItem(AUTO_KEY, String(d.exportedAt)); } catch(_) {}
-  toast(`${auto ? 'フォルダに保存された設定を自動で読み込みました' : '設定を読み込みました'}（まとめた名前 ${nA} 件・マーク ${nM} 件・村や試合の名前 ${nN} 件` + (nH ? `・消した試合 ${nH} 件` : '') + '）');
+  const got = [`まとめた名前 ${nA} 件`, `★マーク ${nM} 件`, `村や試合の名前 ${nN} 件`];
+  if(nH) got.push(`消した試合 ${nH} 件`);
+  const nV = isMap(d.vision) ? Object.values(d.vision).filter(v => isFinite(+v) && +v > 0).length : 0;
+  if(nV) got.push(`視界の広さ ${nV} 件`);
+  const nE = isMap(d.villageEdits) ? ['cuts', 'joins'].reduce((n, k) => n + (Array.isArray(d.villageEdits[k]) ? d.villageEdits[k].filter(id => typeof id === 'string').length : 0), 0) : 0;
+  if(nE) got.push(`村の分け方 ${nE} 件`);
+  if(isMap(d.view)) got.push('表示の設定');
+  // 「自分」は、まだ決めていないときだけ入る
+  const myNote = typeof d.me !== 'string' || !d.me ? '' : !hadMe ? `「自分」は「${d.me}」にしました` : hadMe !== d.me ? `「自分」は「${hadMe}」のままです（ファイルの「自分」は、決めていないときだけ入ります）` : '';
+  toast(`${auto ? 'フォルダに保存された設定を自動で読み込みました' : '設定を読み込みました'}（${got.join('・')}）${myNote ? '。' + myNote : ''}`);
+  clearTimeout(toast.h); toast.h = setTimeout(() => $('#toast').style.display = 'none', 7000);
 }
 // ---- 設定の自動読み込み：open-viewer.cmd が backup\settings に保存した設定ファイルを records.js に入れてくれる ----
 // まだ読み込んでいない設定ファイル（書き出した日時で見分ける）のときだけ読み込む。今の設定に追加される
@@ -1723,7 +1754,11 @@ function rate(w, n, cls){
 }
 // re：見出しを押して並べ替えたときに描き直す関数（統計以外の画面でも使う）
 function sortTable(id, cols, rows, onRow, re = renderStats){
-  const st = sortState[id] || (sortState[id] = { k: cols.some(c => c.k === 'n') ? 'n' : cols[0].k, d: -1 }), col = cols.find(c => c.k === st.k) || cols[0];
+  const fallback = () => (cols.find(c => c.k === 'n') || cols.find(c => c.k !== 'sel') || cols[0]).k;
+  const st = sortState[id] || (sortState[id] = { k: fallback(), d: -1 });
+  // 並べ替えていた列を隠したときは、試合数の多い順に戻す
+  if(!cols.some(c => c.k === st.k)){ st.k = fallback(); st.d = -1; }
+  const col = cols.find(c => c.k === st.k);
   rows = rows.slice().sort((a, b) => { const x = col.v(a), y = col.v(b); return (x < y ? -1 : x > y ? 1 : 0) * st.d || String(a.name).localeCompare(String(b.name)); });
   // 名前で探したときは、当てはまる行をいちばん上に出す
   const pin = onRow && onRow.pin;
@@ -1818,17 +1853,17 @@ function renderStats(){
     { k: 'n', label: '試合', num: 1, v: r => r.n, h: r => r.n },
     { k: 'crown', label: '冠', tip: '持っている称号の数（★の称号・殿堂の1位・役職の第一人者。★★★も1つ、同じ記録の殿堂の1位は全期間と村の名前ごとで1つと数えます）。称号はいつも全部の村で数えます。数字にマウスを乗せると内訳が出ます', num: 1, v: r => crownMap.get(r.name).n,
       h: r => { const { n, t } = crownMap.get(r.name); return n ? `<span class="crown" title="${esc(t.map(x => x.text).join('\n'))}">👑${n}</span>` : '<span class="dim">-</span>'; } },
-    { k: 'w', label: '勝率', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n) },
+    { k: 'w', label: '勝率', tip: '勝った試合の割合（無効試合は除く）', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n) },
     { k: 'crew', label: 'クルー陣営勝率', tip: 'クルー陣営だったときの勝率', v: r => rateVal(r.crew.w, r.crew.n), h: r => rate(r.crew.w, r.crew.n, 'crew') },
     { k: 'imp', label: 'インポスター陣営勝率', tip: 'インポスター陣営だったときの勝率', v: r => rateVal(r.imp.w, r.imp.n), h: r => rate(r.imp.w, r.imp.n, 'imp') },
     { k: 'sheriff', label: 'シェリフ勝率', tip: 'シェリフだったときの勝率', v: r => rateVal(r.sheriff.w, r.sheriff.n), h: r => rate(r.sheriff.w, r.sheriff.n, 'sheriff') },
     { k: 'shot', label: 'シェリフ的中率', tip: 'シェリフのとき、インポスター陣営を撃てた割合（撃てた回数／撃った回数。誤射も含む）', v: r => rateVal(r.shHit, r.shHit + r.shMiss), h: r => rate(r.shHit, r.shHit + r.shMiss, 'sheriff') },
-    { k: 'kills', label: 'キル', num: 1, v: r => r.kills, h: r => r.kills },
-    { k: 'deaths', label: 'キルされた', num: 1, v: r => r.deaths, h: r => r.deaths },
-    { k: 'first', label: '最初にキルされた', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
-    { k: 'alive', label: '最後まで生存', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
-    { k: 'exC', label: 'クルーで被追放', v: r => rateVal(r.exiledCrew, r.crew.n), h: r => rate(r.exiledCrew, r.crew.n, 'crew') },
-    { k: 'exI', label: 'インポスターで被追放', v: r => rateVal(r.exiledImp, r.imp.n), h: r => rate(r.exiledImp, r.imp.n, 'imp') },
+    { k: 'kills', label: 'キル', tip: 'キルした回数の合計', num: 1, v: r => r.kills, h: r => r.kills },
+    { k: 'deaths', label: 'キルされた', tip: 'キルされた回数の合計', num: 1, v: r => r.deaths, h: r => r.deaths },
+    { k: 'first', label: '最初にキルされた', tip: 'その試合で最初にキルされた割合（最初にキルされた試合／出た試合）', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
+    { k: 'alive', label: '最後まで生存', tip: '試合の終わりまで生きていた割合（生き残った試合／出た試合）', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
+    { k: 'exC', label: 'クルーで被追放', tip: 'クルー陣営の試合のうち、追放された割合', v: r => rateVal(r.exiledCrew, r.crew.n), h: r => rate(r.exiledCrew, r.crew.n, 'crew') },
+    { k: 'exI', label: 'インポスターで被追放', tip: 'インポスター陣営の試合のうち、追放された割合', v: r => rateVal(r.exiledImp, r.imp.n), h: r => rate(r.exiledImp, r.imp.n, 'imp') },
     { k: 'vote', label: '投票的中率', tip: 'クルー陣営のとき、インポスター陣営に投票した割合', v: r => rateVal(r.vHit, r.vTot), h: r => rate(r.vHit, r.vTot) },
     { k: 'report', label: '通報', tip: '死体を見つけて通報した回数', num: 1, v: r => r.report, h: r => r.report || '<span class="dim">-</span>' },
     { k: 'emergency', label: '緊急会議', tip: '緊急ボタンで会議を開いた回数', num: 1, v: r => r.emergency, h: r => r.emergency || '<span class="dim">-</span>' },
@@ -1857,10 +1892,10 @@ function renderStats(){
     { k: 'team', label: '陣営', v: r => r.team, h: r => `<span class="dim">${TEAM[r.team] || ''}</span>` },
     { k: 'n', label: 'のべ人数', tip: 'その役職になった人数の合計。1試合に何人もいる役職（クルーメイトなど）は試合数より多くなります。右の割合はこの人数で割った「1人あたり」の値です', num: 1, v: r => r.n, h: r => r.n },
     { k: 'games', label: '試合数', tip: 'その役職がいた試合の数', num: 1, v: r => r.gameIds.size, h: r => r.gameIds.size },
-    { k: 'w', label: '勝率', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n, r.team === 'imp' ? 'imp' : 'crew') },
-    { k: 'alive', label: '最後まで生存', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
-    { k: 'exiled', label: '被追放率', v: r => rateVal(r.exiled, r.n), h: r => rate(r.exiled, r.n, 'exile') },
-    { k: 'first', label: '最初にキルされた', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
+    { k: 'w', label: '勝率', tip: 'その役職になったときに勝った割合', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n, r.team === 'imp' ? 'imp' : 'crew') },
+    { k: 'alive', label: '最後まで生存', tip: 'その役職のとき、試合の終わりまで生きていた割合', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
+    { k: 'exiled', label: '被追放率', tip: 'その役職のとき、追放された割合', v: r => rateVal(r.exiled, r.n), h: r => rate(r.exiled, r.n, 'exile') },
+    { k: 'first', label: '最初にキルされた', tip: 'その役職のとき、最初にキルされた割合', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
   ], who ? [...who.roles.values()] : S.R);
 
   sortTable('sMaps', [
@@ -1909,7 +1944,7 @@ const FIXED_COLS = new Set(['sel', 'name', 'n']);
 // はじめて使うときに隠しておく列（列が多すぎるので、よく見るものだけ出す）
 const DEFAULT_HIDDEN = ['sheriff', 'shot', 'deaths', 'first', 'exC', 'exI', 'report', 'emergency', 'emergency1', 'skip'];
 let hiddenCols = new Set(DEFAULT_HIDDEN);
-try { const t = localStorage.getItem(COLS_KEY); if(t != null) hiddenCols = new Set(JSON.parse(t) || []); } catch(_) {}
+try { const t = localStorage.getItem(COLS_KEY); if(t != null) hiddenCols = new Set((JSON.parse(t) || []).filter(k => !FIXED_COLS.has(k))); } catch(_) {}
 function renderColPick(cols){
   const box = $('#colPick');
   const pick = cols.filter(c => !FIXED_COLS.has(c.k));
@@ -2350,6 +2385,7 @@ function renderPlayerPage(){
     filterNote() + (mine.length ? `　${fmtDT(mine[mine.length - 1].started)} 〜 ${fmtDT(mine[0].started)}` : '') + '　※ 村の選び方と左の絞り込みは統計と同じです';
   const sections = ['#pvAwards', '#pvBest', '#pvTotal', '#pvPairs', '#pvMeet'];
   pvCard = null;
+  $('#pvToc').hidden = !s || !T;
   if(!s || !T){
     $('#pvCards').innerHTML = '<div class="card"><div class="v dim">この範囲では、この人の試合がありません（無効試合だけのときも出ません）</div></div>';
     for(const id of sections) $(id).innerHTML = '';
@@ -2375,7 +2411,7 @@ function renderPlayerPage(){
   for(const v of villages){
     const vl = list.filter(g => g.village === v);
     if(!vl.some(g => mine.includes(g))) continue;
-    for(const r of computeAwards(vl)) if(r.who.some(w => w.name === name)){ const x = got.get(r.a.id) || { a: r.a, n: 0 }; x.n++; got.set(r.a.id, x); }
+    for(const r of villageAwards(v, vl)) if(r.who.some(w => w.name === name)){ const x = got.get(r.a.id) || { a: r.a, n: 0 }; x.n++; got.set(r.a.id, x); }
   }
   const gl = [...got.values()].sort((x, y) => (x.a.medal === 'gold' ? 0 : 1) - (y.a.medal === 'gold' ? 0 : 1) || y.n - x.n || AWARDS.indexOf(x.a) - AWARDS.indexOf(y.a));
   $('#pvAwards').innerHTML = gl.length ? '<div class="awards">' + gl.map(x => `<div class="aw ${x.a.medal}" title="${esc(x.a.desc)}"><div class="md">${x.a.icon}</div><div class="aw2"><div><span class="an">${esc(x.a.name)}</span><span class="val">× ${x.n}</span></div><div class="ad">${esc(x.a.desc)}</div></div></div>`).join('') + '</div>'
@@ -2422,10 +2458,10 @@ function renderPlayerPage(){
     { k: 'name', label: '役職', v: r => r.name, h: r => rich(r.roleText) || esc(r.name) },
     { k: 'team', label: '陣営', v: r => r.team, h: r => `<span class="dim">${TEAM[r.team] || ''}</span>` },
     { k: 'n', label: '回数', num: 1, v: r => r.n, h: r => r.n },
-    { k: 'w', label: '勝率', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n, r.team === 'imp' ? 'imp' : 'crew') },
-    { k: 'alive', label: '最後まで生存', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
-    { k: 'exiled', label: '被追放率', v: r => rateVal(r.exiled, r.n), h: r => rate(r.exiled, r.n, 'exile') },
-    { k: 'first', label: '最初にキルされた', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
+    { k: 'w', label: '勝率', tip: 'その役職になったときに勝った割合', v: r => rateVal(r.w, r.n), h: r => rate(r.w, r.n, r.team === 'imp' ? 'imp' : 'crew') },
+    { k: 'alive', label: '最後まで生存', tip: 'その役職のとき、試合の終わりまで生きていた割合', v: r => rateVal(r.alive, r.n), h: r => rate(r.alive, r.n) },
+    { k: 'exiled', label: '被追放率', tip: 'その役職のとき、追放された割合', v: r => rateVal(r.exiled, r.n), h: r => rate(r.exiled, r.n, 'exile') },
+    { k: 'first', label: '最初にキルされた', tip: 'その役職のとき、最初にキルされた割合', v: r => rateVal(r.first, r.n), h: r => rate(r.first, r.n, 'first') },
   ], [...s.roles.values()], null, renderPlayerPage);
 
   // ---- 勝率の推移 ----
@@ -2459,9 +2495,9 @@ function renderPlayerPage(){
   sortTable('pvRivals', [
     { k: 'name', label: '相手', v: r => r.name, h: r => swatch(r.color) + esc(r.name) },
     { k: 'n', label: '一緒の試合', num: 1, v: r => r.n, h: r => r.n },
-    { k: 'same', label: '同じ陣営のとき勝率', v: r => rateVal(r.same.w, r.same.n), h: r => rate(r.same.w, r.same.n) },
-    { k: 'pair', label: 'インポスター相棒', v: r => rateVal(r.pair.w, r.pair.n), h: r => rate(r.pair.w, r.pair.n, 'imp') },
-    { k: 'foe', label: '敵どうしのとき勝率', v: r => rateVal(r.foe.w, r.foe.n), h: r => rate(r.foe.w, r.foe.n) },
+    { k: 'same', label: '同じ陣営のとき勝率', tip: '2人とも同じ陣営（クルー同士・インポスター同士）だった試合での、この人の勝率', v: r => rateVal(r.same.w, r.same.n), h: r => rate(r.same.w, r.same.n) },
+    { k: 'pair', label: 'インポスター相棒', tip: '2人ともインポスター陣営だった試合での勝率', v: r => rateVal(r.pair.w, r.pair.n), h: r => rate(r.pair.w, r.pair.n, 'imp') },
+    { k: 'foe', label: '敵どうしのとき勝率', tip: '陣営が分かれた試合での、この人の勝率', v: r => rateVal(r.foe.w, r.foe.n), h: r => rate(r.foe.w, r.foe.n) },
     { k: 'kill', label: 'キルした', num: 1, v: r => r.kill, h: r => r.kill || '<span class="dim">-</span>' },
     { k: 'killed', label: 'キルされた', num: 1, v: r => r.killed, h: r => r.killed || '<span class="dim">-</span>' },
     { k: 'vote', label: '投票した', num: 1, v: r => r.vote, h: r => r.vote || '<span class="dim">-</span>' },
@@ -2515,6 +2551,13 @@ function applyFold(){
   }
 }
 $('#pview').addEventListener('click', e => {
+  // 目次から飛ぶ欄がたたんであれば、開く（飛ぶ動きは data-go の共通の処理）
+  const go = e.target.closest('#pvToc [data-go]');
+  if(go){
+    const t = $(go.dataset.go), k = t && t.dataset.fold;
+    if(k && pvFold.delete(k)){ try { localStorage.setItem(PVFOLD_KEY, JSON.stringify([...pvFold])); } catch(_) {} applyFold(); if(k === 'heat') drawPvHeat(); }
+    return;
+  }
   const h = e.target.closest('h3[data-fold]'); if(!h) return;
   const k = h.dataset.fold; if(pvFold.has(k)) pvFold.delete(k); else pvFold.add(k);
   try { localStorage.setItem(PVFOLD_KEY, JSON.stringify([...pvFold])); } catch(_) {}
@@ -2566,7 +2609,7 @@ function awardCountIn(list, name){
   for(const v of villages){
     const vl = list.filter(g => g.village === v);
     if(!vl.some(g => [...g.players.values()].some(p => canon(p.name) === name))) continue;
-    for(const r of computeAwards(vl)) if(r.who.some(w => w.name === name)) n++;
+    for(const r of villageAwards(v, vl)) if(r.who.some(w => w.name === name)) n++;
   }
   return n;
 }
@@ -2865,7 +2908,7 @@ function renderVillagePage(){
   $('#vvHl').querySelectorAll('[data-vj]').forEach(b => b.onclick = () => { const [g, t] = jumps[+b.dataset.vj]; goScene(g, t); });
 
   // ---- 参加者とその夜の流れ ----
-  const flowHtml = seq => `<span class="flow">${seq.map(s => `<i class="${s.nogame ? 'n' : s.team === 'imp' ? 'r' : s.team === 'other' ? 'o' : 'c'}${!s.nogame && !s.win ? ' lose' : ''}" title="${esc(noLabel(s.g))}：${s.nogame ? '無効' : s.win ? '勝ち' : '負け'}">${s.nogame ? '' : s.win ? '○' : '●'}</i>`).join('')}</span>`;
+  const flowHtml = seq => `<span class="flow">${seq.map(s => `<i class="${s.nogame ? 'n' : s.team === 'imp' ? 'r' : s.team === 'other' ? 'o' : 'c'}${!s.nogame && !s.win ? ' lose' : ''}" data-fg="${esc(s.g.id)}" tabindex="0" role="button" title="${esc(noLabel(s.g))}：${s.nogame ? '無効' : s.win ? '勝ち' : '負け'}（押すとこの試合を開く）">${s.nogame ? '' : s.win ? '○' : '●'}</i>`).join('')}</span>`;
   sortTable('vvPlayers', [
     { k: 'name', label: '名前', v: r => r.name, h: r => `${swatch(r.color)}${esc(r.name)} <button class="pv" data-pv="${esc(r.name)}" title="この人のページを開く">👤</button>` },
     { k: 'n', label: '試合', num: 1, v: r => r.n, h: r => r.n },
@@ -2887,6 +2930,11 @@ function renderVillagePage(){
     { k: 'pn', label: '人数', num: 1, v: r => r.players.size, h: r => r.players.size },
   ], vg, { sel: () => false, click: g => select(g) }, renderVillagePage);
   $('#vview').querySelectorAll('[data-pv]').forEach(b => b.onclick = e => { e.stopPropagation(); openPlayer(b.dataset.pv, false); });
+  // 流れのマスから、その試合を開く（行の「プレイヤーページを開く」は動かさない）
+  $('#vview').querySelectorAll('[data-fg]').forEach(b => {
+    b.onclick = e => { e.stopPropagation(); select(games.find(g => g.id === b.dataset.fg)); };
+    b.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); b.onclick(e); } };
+  });
 }
 let vvAwardsRes = [];
 // ---- 表彰カードの画像（横長＝X 向け、縦長＝スマホ向け）----
@@ -3184,12 +3232,12 @@ const HOF = [
   { id: 'totalEmergency', kind: 'total', icon: '📣', name: '通算の緊急会議', tname: 'ボタン王', desc: '緊急ボタンで会議を開いた回数の合計', fmt: v => `${v}回` },
   { id: 'totalAwards', kind: 'total', icon: '🏅', name: '通算の受賞数', tname: '表彰王', desc: '村ごとの表彰でもらった賞の合計（金賞・銀賞）', fmt: v => `${v}回` },
 ];
-// 村ごとの表彰（hofKey が変わるまで覚えておく）。殿堂で使う試合は村ごとに全部そろっているので、村の ID と試合数で見分ける
+// 村ごとの表彰（hofKey が変わるまで覚えておく）。プレイヤーページなどは絞り込んだ試合を渡すので、村の ID と渡した試合の ID で見分ける
 let vAwardCache = { key: '', map: new Map() };
 function villageAwards(vil, vg){
   const key = hofKey();
   if(vAwardCache.key !== key) vAwardCache = { key, map: new Map() };
-  const k = vil.id + ':' + vg.length;
+  const k = vil.id + ':' + vg.map(g => g.id).join(',');
   if(!vAwardCache.map.has(k)) vAwardCache.map.set(k, computeAwards(vg));
   return vAwardCache.map.get(k);
 }
@@ -3453,16 +3501,19 @@ function renderHallRecords(list){
     const body = rows.length ? rows.map(row => {
       const shown = row.items.slice(0, 4);
       const near = NEAR_IDS.has(rec.id) && row.rank > 1 ? `<span class="hnear" title="1位に並ぶまで">あと${esc(rec.fmt(rows[0].v - row.v))}</span>` : '';
-      return `<div class="row"><span class="m">${MEDAL[row.rank - 1]}</span><b>${esc(rec.fmt(row.v))}</b>${near}<span class="its">${shown.map(it => `<span class="it">${who(it)} ${where(it)}</span>`).join('')}${row.items.length > 4 ? `<span class="small">ほか${row.items.length - 4}件</span>` : ''}</span></div>`;
+      const itHtml = it => `<span class="it">${who(it)} ${where(it)}</span>`;
+      const rest = row.items.slice(4);
+      return `<div class="row"><span class="m">${MEDAL[row.rank - 1]}</span><b>${esc(rec.fmt(row.v))}</b>${near}<span class="its">${shown.map(itHtml).join('')}${rest.length ? `<details class="hmore"><summary>ほか${rest.length}件</summary><span class="its">${rest.map(itHtml).join('')}</span></details>` : ''}</span></div>`;
     }).join('') : '<div class="dim small">まだ記録がありません</div>';
     return `<div class="hr"><div class="hh"><span>${rec.icon}</span><span>${esc(rec.name)}</span></div>${rec.desc ? `<div class="hd2">${esc(rec.desc)}</div>` : ''}${body}</div>`;
   }).join('') + '</div>' + (empty.length ? `<div class="hfempty">まだ記録が無いもの：${empty.map(({ rec }) => `<span title="${esc(rec.desc || '')}">${rec.icon} ${esc(rec.name)}</span>`).join('　')}</div>` : '') : '<div class="dim">この範囲には数えられる試合がありません</div>';
   // 賞ごとに、いちばん多くもらった人
   if(list.length){
     const T = [...awardTally(list).values()];
+    const whoSpan = x => `<span class="hfn" data-pv="${esc(x.name)}">${swatch(x.color)}${esc(x.name)}</span>`;
     const rows = AWARDS.map(a => { const best = Math.max(0, ...T.map(x => x.per.get(a.id) || 0)); return { a, n: best, who: best ? T.filter(x => (x.per.get(a.id) || 0) === best).sort((x, y) => x.name.localeCompare(y.name)) : [] }; });
     $('#hfRec').insertAdjacentHTML('beforeend', `<h3>賞ごとの最多受賞</h3><div class="small" style="margin:-4px 0 6px">村ごとの表彰で、その賞をいちばん多くもらった人です。</div><div class="tw"><table class="st"><thead><tr><th>賞</th><th>いちばん多くもらった人</th><th>回数</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td>${r.a.icon} <span style="${r.a.medal === 'gold' ? 'color:#ffe08a;' : ''}font-weight:600">${esc(r.a.name)}</span></td><td>${r.who.length ? r.who.slice(0, 4).map(x => `<span class="hfn" data-pv="${esc(x.name)}">${swatch(x.color)}${esc(x.name)}</span>`).join('　') + (r.who.length > 4 ? ` <span class="small">ほか${r.who.length - 4}人</span>` : '') : '<span class="dim">まだいない</span>'}</td><td class="num">${r.n ? r.n + '回' : '-'}</td></tr>`).join('') + '</tbody></table></div>');
+      rows.map(r => `<tr><td>${r.a.icon} <span style="${r.a.medal === 'gold' ? 'color:#ffe08a;' : ''}font-weight:600">${esc(r.a.name)}</span></td><td>${r.who.length ? r.who.slice(0, 4).map(whoSpan).join('　') + (r.who.length > 4 ? ` <details class="hmore"><summary>ほか${r.who.length - 4}人</summary>${r.who.slice(4).map(whoSpan).join('　')}</details>` : '') :'<span class="dim">まだいない</span>'}</td><td class="num">${r.n ? r.n + '回' : '-'}</td></tr>`).join('') + '</tbody></table></div>');
   }
   $('#hfRec').querySelectorAll('[data-hj]').forEach(b => b.onclick = () => { const it = jumps[+b.dataset.hj]; if(it.vil) openVillage(it.vil); else goScene(it.g, it.t); });
   $('#hfRec').querySelectorAll('[data-pv]').forEach(b => b.onclick = () => openPlayer(b.dataset.pv, false));
@@ -3691,7 +3742,13 @@ addEventListener('keydown', e => {
   if(e.key === 'ArrowUp' || e.key === 'ArrowDown'){
     const items = [...document.querySelectorAll('#games .g')];
     const i = items.findIndex(el => el.dataset.id === cur.id);
-    const next = items[i < 0 ? 0 : i + (e.key === 'ArrowDown' ? 1 : -1)];
+    // 選んでいる試合が一覧に無いとき（村をたたんだ・絞り込みで外れた）は、日時が近い前後の試合へ（一覧は新しい順）
+    const down = e.key === 'ArrowDown';
+    const near = () => {
+      const timeOf = el => +(games.find(g => g.id === el.dataset.id) || {}).started;
+      return down ? items.find(el => timeOf(el) < +cur.started) : items.filter(el => timeOf(el) > +cur.started).pop();
+    };
+    const next = i < 0 ? near() : items[i + (down ? 1 : -1)];
     if(next){ e.preventDefault(); select(games.find(g => g.id === next.dataset.id)); next.scrollIntoView({ block: 'nearest' }); }
     return;
   }
@@ -3941,7 +3998,23 @@ let shotAlias = null; // 名前を隠すときの置き換え（playerId → P1 
 const mapLabel = p => shotAlias ? (shotAlias.get(p.playerId) || '?') : p.name;
 const roleColor = p => { const m = String(p.roleText || '').match(/<color=["']?(#?[0-9a-f]{3,8})/i); return (m && cssColor(m[1])) || '#e9ebf0'; };
 const htmlText = h => { const t = document.createElement('div'); t.innerHTML = h; return t.textContent; };
-$('#shotBtn').onclick = () => { const m = $('#shotMenu'); m.hidden = !m.hidden; $('#shotBtn').classList.toggle('on', !m.hidden); };
+$('#shotBtn').onclick = () => { const m = $('#shotMenu'); m.hidden = !m.hidden; $('#shotBtn').classList.toggle('on', !m.hidden); shotPrevKey = ''; shotPreview(); };
+// ---- 画像の見本：メニューを開いているあいだ、写る内容が変わったら作り直す（再生中は止まってから）----
+let shotPrevKey = '', shotPrevBusy = false;
+async function shotPreview(){
+  if($('#shotMenu').hidden || $('#detail').hidden || !cur || !step || playing || REC.on || shotPrevBusy) return;
+  const key = [cur.id, cur.steps.indexOf(step), tIn.toFixed(1), selPlayer, view.s, view.ox, view.oy, cv.clientWidth, cv.clientHeight, $('#shotHide').checked,
+    ...['#oAlive', '#oGhost', '#oObj', '#oName', '#oVision'].map(s => $(s).checked), $('#oTrail').value, JSON.stringify(visionMul), JSON.stringify(aliases), $('#crumb').textContent, $('#title').textContent].join('|');
+  if(key === shotPrevKey) return;
+  shotPrevKey = key; shotPrevBusy = true;
+  try {
+    const blob = await makeShot(), img = $('#shotPrev');
+    if(blob){ if(img.dataset.u) URL.revokeObjectURL(img.dataset.u); img.src = img.dataset.u = URL.createObjectURL(blob); img.hidden = false; }
+  } catch(_) { shotAlias = null; draw(); }
+  shotPrevBusy = false;
+}
+setInterval(shotPreview, 500);
+$('#shotHide').addEventListener('change', shotPreview);
 async function makeShot(){
   const g = cur, hide = $('#shotHide').checked;
   const ids = [...g.players.keys()].sort((a, b) => a - b);
@@ -4330,7 +4403,7 @@ function dotBody(x, y, h, c){
 
 // ================= 新しいバージョンのお知らせ =================
 // 開いたときに GitHub で最新版の番号だけを確かめる（半日に1回。こちらから送るものはありません）
-const VERSION = '2.05';
+const VERSION = '2.06';
 const REPO = 'MandanoRyuseigun/nos-record-viewer';
 const UPD_KEY = 'nos-viewer-update';
 $('#ver').textContent = 'v' + VERSION;
