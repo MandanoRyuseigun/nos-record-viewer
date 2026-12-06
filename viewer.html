@@ -1230,7 +1230,8 @@ $('#memoText').addEventListener('input', e => {
   renderMemo.h = setTimeout(() => { renderMemo.h = 0; const had = !!memoOf(g); setMemo(g, v); if(had !== !!memoOf(g) || $('#q').value.trim()) renderList(); }, 400);
 });
 // 打った直後に欄を離れたり、ページを閉じたり再読み込みしたりしても、最後の入力を残す（2.1.1）
-$('#memoText').addEventListener('blur', () => { if(renderMemo.h){ flushMemo(); renderList(); } });
+// 欄を離れたときは保存だけ（ここで一覧を作り直すと、そのとき押した試合のクリックが消えるため。一覧は試合を選ぶときに作り直される）
+$('#memoText').addEventListener('blur', flushMemo);
 window.addEventListener('pagehide', flushMemo);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushMemo(); });
 // マップ画像（assets.js）が無いときの案内
@@ -4684,7 +4685,7 @@ function recVoteUpdate(gt){
   // 出すのは、今の時刻までに結果が出た投票だけ（投票の記録が2つ以上あっても、後の票を先に見せない）。
   // 投票の記録が無い会議でも、追放の時刻を過ぎたら結果を出す（2.1.1）
   const vs = m.votes.filter(v => gt >= v.time), showR = gt >= tr;
-  const key = `${cur.id}|${m.idx}|${vs.length}|${showR}`;
+  const key = `${cur.id}|${m.idx}|${vs.map(v => v.time).join(',')}|${showR}`;
   document.body.classList.add('rc-meetvote');
   if(key === recVoteKey) return;
   recVoteKey = key;
