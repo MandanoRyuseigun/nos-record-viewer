@@ -252,6 +252,13 @@ table.st{overflow:visible}
 .chartbox .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .heatbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px}
 #heatBox canvas{cursor:default}
+#pvRoute{cursor:default!important}
+#memoBox{margin:8px 0}
+#memoBox label{display:block;font-size:12.5px;margin-bottom:3px}
+#memoBox textarea{width:100%;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:6px 9px;color:var(--text);font:inherit;font-size:13px;resize:vertical;min-height:38px}
+#memoBox textarea:focus{outline:none;border-color:var(--acc)}
+body.rc-on #memoBox{display:none}
+.rtbar label{font-size:12px;display:inline-flex;gap:3px;align-items:center;white-space:nowrap;cursor:pointer}
 /* 新しいバージョンのお知らせ */
 #upd{font-size:12px;border:1px solid #3d6b3f;background:#17291a;color:#cdeccf;border-radius:7px;padding:6px 9px;margin-bottom:8px;display:flex;gap:6px;align-items:flex-start}
 #upd[hidden],#bak[hidden]{display:none}
@@ -430,6 +437,20 @@ body.rc-on.rc-idle #recTab{opacity:0;pointer-events:none}
 #recPanel .dim{color:var(--sub)}
 #recGames{max-height:130px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px}
 #recNudge .chip{min-width:28px;padding:2px 6px}
+/* 会議中の投票（結果が出てから）・試合の合間のお知らせ：マップの枠の中に重ねる */
+#recVote,#recGap{display:none;position:absolute;z-index:3}
+#recVote{left:8px;right:8px;bottom:8px;max-height:68%;overflow:auto;background:#12151cf2;border:1px solid var(--line2);border-radius:8px;font-size:12.5px}
+#recVote .vote{border:none;padding:6px 10px;background:transparent}
+#recVote .hint{padding:8px 12px;color:var(--sub)}
+#recGap{left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;background:#12151cdd;border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-size:14px}
+body.rc-on.rc-meetvote #recVote{display:block}
+body.rc-on.rc-nogame #recGap{display:block}
+body.rc-over.rc-follow.rc-meetvote .mapbox{-webkit-mask-image:none;mask-image:none}
+body.rc-over #recVote{font-size:11px}
+#recCh{margin:8px 0;border-top:1px solid var(--line);padding-top:6px}
+#recCh summary{cursor:pointer}
+#recChOut{width:100%;box-sizing:border-box;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+#recChWarn{margin:4px 0;color:#ffb35c}
 body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
 </style>
 </head>
@@ -437,12 +458,12 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
 <div id="app">
   <aside id="side">
     <div class="hd"><h2>ゲームデータ <span class="small" style="font-weight:400" title="NoS 戦歴ビューアのバージョン" id="ver"></span></h2><span><button class="icon" id="statsBtn" title="統計（勝率など）">📊</button> <button class="icon" id="pvBtn" title="プレイヤーごとのページ">👤</button> <button class="icon" id="hfBtn" title="殿堂（歴代記録・役職ごとのランキング）">🏛️</button> <button class="icon" id="pick" title="フォルダを読み込む">📁</button> <button class="icon" id="reload" title="再読み込み（先に open-viewer.cmd を実行しておくと、最新の試合が入ります）">⟳</button></span></div>
-    <button class="chip" id="recOpen" title="OBS などで録画した動画を開いて、記録のマップと一緒に再生します（試験中の機能です）">🎬 録画を見る（ベータ）</button>
+    <button class="chip" id="recOpen" title="OBS などで録画した動画を開いて、記録のマップと一緒に再生します">🎬 録画を見る</button>
     <input type="file" id="recFile" accept="video/*,.mkv" hidden>
     <div id="upd" hidden></div>
     <div id="bak" class="bak" hidden></div>
     <div class="chips"><button class="chip on" data-f="all" title="一覧から消した試合以外の、すべての試合">すべて</button><button class="chip" data-f="marked" title="★を付けた試合だけ（ゲーム内でマークした試合と、ビューアの右上の★で印を付けた試合）">マーク済み</button><button class="chip" data-f="trash" id="trashChip" hidden title="一覧から消した試合（ここから戻せます）"></button></div>
-    <input id="q" placeholder="名前・役職・村や試合の名前・無効試合などで絞り込み">
+    <input id="q" placeholder="名前・役職・村や試合の名前・メモ・無効試合などで絞り込み">
     <div id="rf" class="rf" title="役職や陣営で試合を絞り込みます"><select id="rfRole"></select><select id="rfWho"></select><button class="edit" id="rfClear" title="役職の絞り込みをやめる" hidden>✕</button></div>
     <div class="rchips" id="resChips"><button class="chip" data-r="crewmate" title="クルーメイト勝利の試合だけ（もう一度押すと解除）">クルーメイト勝利</button><button class="chip" data-r="impostor" title="インポスター勝利の試合だけ（もう一度押すと解除）">インポスター勝利</button><button class="chip" data-r="nogame" title="無効試合だけ（もう一度押すと解除）">無効</button><label title="チェックすると、無効試合を一覧と統計に出しません（「無効」ボタンを押したときは出ます）"><input type="checkbox" id="hideNogame">無効を隠す</label></div>
     <div id="games"></div>
@@ -474,6 +495,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       </div>
       <div class="result" id="result"></div>
       <div class="hl" id="hl"></div>
+      <div id="memoBox"><label for="memoText">📝 試合メモ <span class="small">（この試合のひとこと。このブラウザに保存され、左の一覧の検索でも探せます）</span></label><textarea id="memoText" rows="2" maxlength="2000" placeholder="例：シェリフの読みが当たった回。会議3のあたりを見返す"></textarea></div>
       <div class="cards">
         <div class="card"><div class="k">日時</div><div class="v" id="cStart"></div></div>
         <div class="card"><div class="k">試合時間</div><div class="v" id="cDur"></div></div>
@@ -486,7 +508,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <div style="height:10px"></div>
       <div id="mapNote" hidden></div>
       <div class="stage">
-        <div class="mapbox"><canvas id="map"></canvas><div class="badge" id="badge"></div><button class="icon fit" id="fit" title="表示をリセット">⤢</button></div>
+        <div class="mapbox"><canvas id="map"></canvas><div class="badge" id="badge"></div><button class="icon fit" id="fit" title="表示をリセット">⤢</button><div id="recVote"></div><div id="recGap"></div></div>
         <div class="opts">
           <div class="k">表示</div>
           <label><input type="checkbox" id="oAlive" checked>生存者</label>
@@ -559,7 +581,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <div id="pvShotMenu" class="shotmenu" hidden></div>
       <div class="sub" id="pvScope"></div>
       <div class="cards" id="pvCards"></div>
-      <div class="toc" id="pvToc"><span class="dim">目次：</span><button class="chip" data-go="#pview h3[data-fold=awards]">受賞</button><button class="chip" data-go="#pview h3[data-fold=titles]">称号</button><button class="chip" data-go="#pview h3[data-fold=best]">自己ベスト</button><button class="chip" data-go="#pview h3[data-fold=total]">累計</button><button class="chip" data-go="#pview h3[data-fold=roles]">役職ごとの成績</button><button class="chip" data-go="#pview h3[data-fold=trend]">勝率の推移</button><button class="chip" data-go="#pview h3[data-fold=pairs]">相性</button><button class="chip" data-go="#pview h3[data-fold=meet]">会議とシェリフ</button><button class="chip" data-go="#pview h3[data-fold=heat]">キルの場所</button><button class="chip" data-go="#pview h3[data-fold=games]">最近の試合</button></div>
+      <div class="toc" id="pvToc"><span class="dim">目次：</span><button class="chip" data-go="#pview h3[data-fold=awards]">受賞</button><button class="chip" data-go="#pview h3[data-fold=titles]">称号</button><button class="chip" data-go="#pview h3[data-fold=best]">自己ベスト</button><button class="chip" data-go="#pview h3[data-fold=total]">累計</button><button class="chip" data-go="#pview h3[data-fold=roles]">役職ごとの成績</button><button class="chip" data-go="#pview h3[data-fold=trend]">勝率の推移</button><button class="chip" data-go="#pview h3[data-fold=pairs]">相性</button><button class="chip" data-go="#pview h3[data-fold=meet]">会議とシェリフ</button><button class="chip" data-go="#pview h3[data-fold=heat]">キルの場所</button><button class="chip" data-go="#pview h3[data-fold=route]">全経路</button><button class="chip" data-go="#pview h3[data-fold=games]">最近の試合</button></div>
       <h3 data-fold="awards">受賞</h3>
       <div class="small" style="margin:-4px 0 6px">選んでいる村ごとに表彰を出して、この人がもらった賞を数えています。</div>
       <div id="pvAwards"></div>
@@ -585,6 +607,11 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <h3 data-fold="heat">キルの場所</h3>
       <div class="heatbar"><select class="sel2" id="pvhMap"></select><select class="sel2" id="pvhMode"><option value="victim">キルされた場所</option><option value="killer">キルした場所</option></select><span class="small" id="pvhNote"></span></div>
       <div class="mapbox" id="pvHeatBox"><canvas id="pvHeat"></canvas></div>
+      <h3 data-fold="route">🗺 全経路 <span class="dim">— この人の動きとキルの場所を、全試合ぶん重ねる</span></h3>
+      <div class="heatbar rtbar"><select class="sel2" id="pvrMap" title="マップ"></select><select class="sel2" id="pvrMode" title="見せ方"><option value="line">線（よく通る道ほど濃い）</option><option value="dens">濃さ（いた時間が長い場所ほど濃い）</option></select><select class="sel2" id="pvrRole" title="なった役職"></select><select class="sel2" id="pvrRes" title="勝ち負け"><option value="">勝ち負け：すべて</option><option value="win">勝った試合だけ</option><option value="lose">負けた試合だけ</option></select><select class="sel2" id="pvrTurn" title="ターン"><option value="">ターン：すべて</option><option value="1">1ターン目だけ</option><option value="rest">2ターン目以降だけ</option></select></div>
+      <div class="heatbar rtbar"><label><input type="checkbox" id="pvrCrew" checked><span style="color:#4aa3ff">■</span>クルー陣営のとき</label><label><input type="checkbox" id="pvrImp" checked><span style="color:#ff5a5a">■</span>インポスター陣営のとき</label><label><input type="checkbox" id="pvrGhost"><span style="color:#c9cdd6">■</span>幽霊のとき</label><label><input type="checkbox" id="pvrKill" checked><span style="color:#ffb347">✕</span>キルした場所</label><label><input type="checkbox" id="pvrKilled" checked>☠ キルされた場所</label><label><input type="checkbox" id="pvrVent"><span style="color:#d9a6ff">◆</span>ベントに入った場所</label><button class="chip" id="pvrShot" title="いま見ている全経路を画像にして保存します（「名前を隠す」は📷メニューの設定に従います）">📷 画像で保存</button></div>
+      <div class="small" id="pvrNote" style="margin:0 0 6px"></div>
+      <div class="mapbox" id="pvRouteBox"><canvas id="pvRoute"></canvas></div>
       <h3 data-fold="games">最近の試合</h3>
       <div class="small" style="margin:-4px 0 6px">押すと、その試合を開きます。</div>
       <div class="tw"><table class="st" id="pvGames"></table></div>
@@ -660,7 +687,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
 </div>
 <button id="recTab" title="設定を開く（H キー）">🎬</button>
 <div id="recPanel">
-  <h4>🎬 録画鑑賞モード（ベータ）<span><button class="chip" data-recexit title="録画鑑賞モードを終わります（Esc）">✕ 通常に戻る</button> <button class="chip" id="recMin" title="設定を隠す（H キー）">－</button></span></h4>
+  <h4>🎬 録画鑑賞モード<span><button class="chip" data-recexit title="録画鑑賞モードを終わります（Esc）">✕ 通常に戻る</button> <button class="chip" id="recMin" title="設定を隠す（H キー）">－</button></span></h4>
   <div class="row dim" id="recInfo"></div>
   <div id="recGames"></div>
   <div class="row" title="録画とマップがずれて見えるときに合わせます（録画ごとに覚えます）">ずれ調整 <input type="range" data-rec="off" min="-10" max="10" step="0.05"><span id="recOffV"></span></div>
@@ -673,6 +700,12 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
   <div class="row rcOverOnly">マップの位置：<select data-rec="pos"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select>
     <span id="recNudge" title="位置の微調整（Shift を押しながらだと大きく動きます）"><button class="chip" data-d="l">←</button> <button class="chip" data-d="u">↑</button> <button class="chip" data-d="d">↓</button> <button class="chip" data-d="r">→</button> <button class="chip" data-d="0" title="元の位置に戻す">↺</button></span></div>
   <div class="row rcOverOnly">マップの大きさ <input type="range" data-rec="msize" min="15" max="45" step="1"> 濃さ <input type="range" data-rec="op" min="30" max="100" step="5"></div>
+  <details id="recCh"><summary>📋 YouTube のチャプター</summary>
+    <div class="row">入れる場面：<span title="試合の始まりは、いつも入ります">試合の始まり（必ず）</span><label><input type="checkbox" data-ch="meet">会議</label><label><input type="checkbox" data-ch="exile">追放</label><label title="多くなりすぎるので、ふだんは外しておきます"><input type="checkbox" data-ch="kill">キル</label></div>
+    <div class="row"><label title="追放・キルされた人の名前を出しません（画像の「名前を隠す」と共通）"><input type="checkbox" id="recChHide">名前を隠す</label><button class="chip on" id="recChCopy">📋 チャプターをコピー</button></div>
+    <div class="small" id="recChWarn"></div>
+    <textarea id="recChOut" readonly rows="7" spellcheck="false"></textarea>
+  </details>
   <div class="row dim" id="recNow"></div>
 </div>
 <div id="drop">ここにドロップして読み込み</div>
@@ -935,6 +968,17 @@ const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const villageName = v => names.villages[v.id] || '';
 const villageLabel = v => villageName(v) || `${md(v.start)} の村`;
 const gameName = g => names.games[g.id] || '';
+// ---- 試合メモ（試合の ID ごとに、このブラウザへ保存。記録データは書きかえない。消した試合を戻してもメモは残る）----
+const MEMO_KEY = 'nos-viewer-memos';
+let memos = {};
+try { const d = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}'); if(d && typeof d === 'object' && !Array.isArray(d)) memos = d; } catch(_) {}
+const memoOf = g => memos[g.id] || '';
+function saveMemos(){ noteChange(); try { localStorage.setItem(MEMO_KEY, JSON.stringify(memos)); return true; } catch(_) { toast('メモを保存できませんでした（このページを閉じると元に戻ります）'); return false; } }
+function setMemo(g, t){
+  t = String(t || '').slice(0, 2000);
+  if(t.trim()) memos[g.id] = t; else delete memos[g.id];
+  saveMemos();
+}
 const durOf = g => Math.max(0, (g.ended - g.started) / 1000);
 const fmtMin = s => s < 60 ? `${Math.round(s)}秒` : `${Math.round(s / 60)}分`;
 // 名前の欄をその場で入力欄に変える（Enter で保存、Esc でやめる。空にすると名前を消す）
@@ -1019,8 +1063,8 @@ function listed(f = filter){ // 左の一覧に出ている試合（絞り込み
     .filter(g => f === 'trash' || (resF ? g.cond === resF : !(hideNogame && g.cond === 'nogame')))
     .filter(g => f === 'trash' || roleMatch(g)).filter(g => {
       if(!words.length) return true;
-      // 村や試合の名前・勝敗（「無効試合」など）・マップ名・プレイヤーの名前と役職から探す
-      const hay = nfold(villageName(g.village) + ' ' + gameName(g) + ' ' + resText(g) + ' ' + (MAPS[g.rec.mapId] ?? '') + ' ' +
+      // 村や試合の名前・メモ・勝敗（「無効試合」など）・マップ名・プレイヤーの名前と役職から探す
+      const hay = nfold(villageName(g.village) + ' ' + gameName(g) + ' ' + memoOf(g) + ' ' + resText(g) + ' ' + (MAPS[g.rec.mapId] ?? '') + ' ' +
         [...g.players.values()].map(p => p.name + ' ' + canon(p.name) + ' ' + plain(p.roleText) + ' ' + p.roleId).join(' '));
       return words.every(w => hay.includes(w));
     });
@@ -1043,7 +1087,7 @@ function gameItem(g, f){
     mine = `<div class="me">${wl}<span>${rich(m.roleText) || esc(m.roleId)}</span></div>`;
   }
   return `<div class="g${g===cur && !statsOpen && !pageOpen?' sel':''}" data-id="${esc(g.id)}">` +
-    `<div class="dt"><span>${noLabel(g)}　${hm(g.started)}</span><span>${isMarked(g)?'★':''}</span></div>` +
+    `<div class="dt"><span>${noLabel(g)}　${hm(g.started)}</span><span>${memoOf(g) ? '<span title="メモあり">📝</span>' : ''}${isMarked(g)?'★':''}</span></div>` +
     (n ? `<div class="gn" title="${esc(n)}">${esc(n)}</div>` : '') +
     `<div class="rs ${resCls(g)}">${esc(resText(g))}</div>` +
     `<div class="meta">${esc(MAPS[g.rec.mapId] ?? 'Map ' + g.rec.mapId)} · ${g.players.size}人 · ${fmtMin(durOf(g))}</div>` + mine + `</div>`;
@@ -1155,6 +1199,7 @@ function pchip(id){ const p = cur.players.get(id); if(!p) return esc(pname(id));
 
 function select(g){
   if(!g) return;
+  flushMemo();
   cur = g; stop();
   const keep = pickedName && [...g.players.values()].find(p => canon(p.name) === pickedName);
   selPlayer = keep ? keep.playerId : null;
@@ -1169,12 +1214,21 @@ function select(g){
   const host = [...g.players.values()].find(p => p.isHost);
   $('#cHost').textContent = host ? host.name : '-';
   $('#cFlow').textContent = `ターン ${g.segs.length}・会議 ${g.meetings.length}`;
-  renderResult();
+  renderResult(); renderMemo();
   renderList(); renderPlayers();
   renderMapNote();
   setStep(g.steps[0]);
   requestAnimationFrame(fitView);
 }
+// 試合メモの欄：入力するたびに保存する（一覧の 📝 も合わせる）
+// 入力の途中（まだ保存していない）メモを、いま保存する（試合の切り替え・設定の書き出し／読み込みの前に呼ぶ）
+function flushMemo(){ if(!renderMemo.h) return; clearTimeout(renderMemo.h); renderMemo.h = 0; const pg = games.find(x => x.id === $('#memoText').dataset.id); if(pg) setMemo(pg, $('#memoText').value); }
+function renderMemo(){ const t = $('#memoText'); if(cur && t.dataset.id !== cur.id || !t.dataset.id) { t.value = cur ? memoOf(cur) : ''; t.dataset.id = cur ? cur.id : ''; } }
+$('#memoText').addEventListener('input', e => {
+  const g = games.find(x => x.id === e.target.dataset.id), v = e.target.value; if(!g) return;
+  clearTimeout(renderMemo.h);
+  renderMemo.h = setTimeout(() => { const had = !!memoOf(g); setMemo(g, v); if(had !== !!memoOf(g) || $('#q').value.trim()) renderList(); }, 400);
+});
 // マップ画像（assets.js）が無いときの案内
 function renderMapNote(){
   const f = cur && floorOf(cur), el = $('#mapNote');
@@ -1383,7 +1437,11 @@ function renderBelow(){
     b.innerHTML = list.map(e => `<div class="ev" data-t="${e.time}"><span class="t">${fmtSec(e.time - s.absStart)}</span><span class="n">${esc(EVT[e.detailTranslationKey] || e.detailTranslationKey)}</span><span class="dim">${esc(evDetail(e))}</span></div>`).join('') || '<div class="dim" style="padding:6px 8px">イベントなし</div>';
     b.querySelectorAll('.ev').forEach(el => el.onclick = () => { tIn = Math.max(0, Math.min(stepLen(), +el.dataset.t - s.absStart - 1.5)); syncCtrl(); draw(); });
   } else {
-    const m = step.m;
+    b.innerHTML = meetHtml(step.m, null);
+  }
+}
+// 会議の表示（投票の結果・票の棒）。rv があるときは録画鑑賞用：rv.result が false なら追放の結果を、rv.votes が false なら票を出さない（ネタばれ防止）
+function meetHtml(m, rv){
     let h = `<div class="vote"><div style="margin-bottom:6px"><b>${esc(EVT[m.start.detailTranslationKey])}</b> <span class="dim">${esc(evDetail(m.start))}</span></div>`;
     // 投票を数える（記録では1つの会議に投票は1回。念のため複数あっても全部を数える）
     const all = m.votes.flatMap(v => v.votes || []);
@@ -1395,7 +1453,8 @@ function renderBelow(){
     const ex = m.events.filter(e => e.detailTranslationKey === 'statistics.events.exiled');
     const teamTag = id => { const p = cur.players.get(id); if(!p) return ''; const t = teamOf(cur, p);
       return ` <span class="vtag ${t}">${esc(plain(p.roleText) || '')}${t === 'imp' ? '（インポスター陣営）' : t === 'other' ? '（第三陣営）' : '（クルー陣営）'}</span>`; };
-    if(ex.length){
+    if(rv && !rv.result){ /* 結果はまだ出さない */ }
+    else if(ex.length){
       const ids = ex.flatMap(e => e.targetIds || []);
       const exN = ids.length === 1 && by.has(ids[0]) ? by.get(ids[0]).length : 0;
       const second = Math.max(nSkip, ...people.filter(([tg]) => !ids.includes(tg)).map(([, vs]) => vs.length), 0);
@@ -1424,9 +1483,8 @@ function renderBelow(){
     if(foot.length) h += `<div class="small" style="margin-top:6px">${foot.join('　／　')}</div>`;
     if(all.length) h += `<div class="small dim" style="margin-top:4px">赤い枠＝インポスター陣営の票　✓＝クルー陣営がインポスター陣営に入れた票</div>`;
     const others = m.events.filter(e => e.detailTranslationKey !== 'statistics.events.exiled');
-    if(others.length) h += others.map(e => `<div class="small">${esc(EVT[e.detailTranslationKey] || e.detailTranslationKey)} ${esc(evDetail(e))}</div>`).join('');
-    b.innerHTML = h + '</div>';
-  }
+    if(others.length && !(rv && !rv.result)) h += others.map(e => `<div class="small">${esc(EVT[e.detailTranslationKey] || e.detailTranslationKey)} ${esc(evDetail(e))}</div>`).join('');
+    return h + '</div>';
 }
 
 // ================= 統計 =================
@@ -1491,7 +1549,8 @@ function resetAllAliases(){
 }
 // ---- 設定の書き出し・読み込み（まとめた名前と★マーク。別のブラウザや PC に引き継ぐ用）----
 function exportSettings(){
-  const data = { app: 'nos-record-viewer', kind: 'settings', version: 1, exportedAt: new Date().toISOString(), aliases, marks: markOverrides, vision: visionMul, names, me, hidden: [...hiddenIds], villageEdits: { cuts: [...villageEdits.cuts], joins: [...villageEdits.joins] },
+  flushMemo();
+  const data = { app: 'nos-record-viewer', kind: 'settings', version: 1, exportedAt: new Date().toISOString(), aliases, marks: markOverrides, vision: visionMul, names, memos, me, hidden: [...hiddenIds], villageEdits: { cuts: [...villageEdits.cuts], joins: [...villageEdits.joins] },
     view: { hideNogame, statColsHidden: [...hiddenCols] } }; // 表示の設定（無効を隠す・統計の表に出す列）
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const d = new Date(), a = document.createElement('a');
@@ -1503,6 +1562,7 @@ function exportSettings(){
   clearTimeout(toast.h); toast.h = setTimeout(() => $('#toast').style.display = 'none', 7000);
 }
 function importSettings(text, auto){
+  flushMemo();
   noteChange.off = true; // 読み込んだ設定は、書き出し忘れのお知らせの対象にしない
   try { importSettingsBody(text, auto); } finally { noteChange.off = false; }
 }
@@ -1527,6 +1587,9 @@ function importSettingsBody(text, auto){
     for(const kind of ['villages', 'games']) if(isMap(d.names[kind])) for(const [k, v] of Object.entries(d.names[kind])) if(typeof v === 'string' && v.trim()){ names[kind][k] = v.trim().slice(0, 40); nN++; }
     saveNames();
   }
+  // 試合メモ（2.1 から。古い設定ファイルには無い）：同じ試合のメモはファイルの内容で上書き
+  let nMemo = 0;
+  if(isMap(d.memos)){ for(const [k, v] of Object.entries(d.memos)) if(typeof v === 'string' && v.trim()){ memos[k] = v.slice(0, 2000); nMemo++; } saveMemos(); const t = $('#memoText'); t.dataset.id = ''; renderMemo(); }
   const hadMe = me; // 読み込む前の「自分」（知らせに使う）
   if(typeof d.me === 'string' && d.me && !me) setMe(d.me);
   // 表示の設定（2.05 から）：ファイルにあれば、そのとおりにする
@@ -1550,6 +1613,7 @@ function importSettingsBody(text, auto){
   if(cur && isHidden(cur) && filter !== 'trash'){ const g = listed()[0]; if(g) select(g); }
   try { if(d.exportedAt) localStorage.setItem(AUTO_KEY, String(d.exportedAt)); } catch(_) {}
   const got = [`まとめた名前 ${nA} 件`, `★マーク ${nM} 件`, `村や試合の名前 ${nN} 件`];
+  if(nMemo) got.push(`試合メモ ${nMemo} 件`);
   if(nH) got.push(`消した試合 ${nH} 件`);
   const nV = isMap(d.vision) ? Object.values(d.vision).filter(v => isFinite(+v) && +v > 0).length : 0;
   if(nV) got.push(`視界の広さ ${nV} 件`);
@@ -2391,6 +2455,7 @@ function renderPlayerPage(){
     for(const id of sections) $(id).innerHTML = '';
     for(const id of ['pvRoles', 'pvRivals', 'pvGames']) $('#' + id).innerHTML = '';
     $('#pvTrend').innerHTML = ''; drawHeatOn($('#pvHeat'), [], 0, 'all', null); $('#pvhNote').textContent = '';
+    pvRouteList = []; fillRouteCtl(); drawPvRoute();
     $('#pvVs').innerHTML = '<option value="">⚔️ 比べる…</option>';
     if(!$('#pvShotMenu').hidden) renderPvShotMenu();
     applyFold();
@@ -2522,6 +2587,7 @@ function renderPlayerPage(){
   hm2.innerHTML = maps.map(m => `<option value="${m}">${esc(MAPS[m] ?? 'Map ' + m)}（${mc(m)}試合）</option>`).join('');
   if(maps.includes(+prevM) && prevM !== '') hm2.value = prevM;
   pvHeatList = mine; drawPvHeat();
+  pvRouteList = mine; fillRouteCtl(); drawPvRoute();
 
   // ---- 最近の試合 ----
   const rows = mine.map(g => ({ g, f: meOf(g) || { p: [...g.players.values()].find(p => canon(p.name) === name), kills: 0 } }));
@@ -2555,13 +2621,13 @@ $('#pview').addEventListener('click', e => {
   const go = e.target.closest('#pvToc [data-go]');
   if(go){
     const t = $(go.dataset.go), k = t && t.dataset.fold;
-    if(k && pvFold.delete(k)){ try { localStorage.setItem(PVFOLD_KEY, JSON.stringify([...pvFold])); } catch(_) {} applyFold(); if(k === 'heat') drawPvHeat(); }
+    if(k && pvFold.delete(k)){ try { localStorage.setItem(PVFOLD_KEY, JSON.stringify([...pvFold])); } catch(_) {} applyFold(); if(k === 'heat') drawPvHeat(); if(k === 'route') drawPvRoute(); }
     return;
   }
   const h = e.target.closest('h3[data-fold]'); if(!h) return;
   const k = h.dataset.fold; if(pvFold.has(k)) pvFold.delete(k); else pvFold.add(k);
   try { localStorage.setItem(PVFOLD_KEY, JSON.stringify([...pvFold])); } catch(_) {}
-  applyFold(); if(k === 'heat') drawPvHeat();
+  applyFold(); if(k === 'heat') drawPvHeat(); if(k === 'route') drawPvRoute();
 });
 // ---- プレイヤーページの人の選び方：名前で探す ----
 let pvOpts = [];
@@ -2589,6 +2655,200 @@ sortState.pvGames = { k: 't', d: -1 };
 $('#pvhMap').onchange = drawPvHeat;
 $('#pvhMode').onchange = drawPvHeat;
 new ResizeObserver(drawPvHeat).observe($('#pvHeatBox'));
+
+// ---- 全経路：その人の全試合の動き・キルした場所・キルされた場所を、マップごとに1枚へ重ねる ----
+const RT_COL = { crew: '#4aa3ff', imp: '#ff5a5a', ghost: '#c9cdd6' };
+let pvRouteList = [], routeHits = [], routeCache = null;
+// 床（マップ画像）は mapId＋inMapId ごとに別なので、マップの選択肢もその単位で分ける
+const routeKey = g => `${g.rec.mapId}-${g.rec.inMapId ?? 0}`;
+const routeMe = (g, name) => [...g.players.values()].find(p => canon(p.name) === name);
+function fillRouteCtl(){
+  const list = pvRouteList, name = pvName;
+  const keys = new Map(); // 床の鍵 → 試合数
+  for(const g of list) if(g.cond !== 'nogame') keys.set(routeKey(g), (keys.get(routeKey(g)) || 0) + 1);
+  const mapCnt = new Map(); for(const k of keys.keys()) mapCnt.set(k.split('-')[0], (mapCnt.get(k.split('-')[0]) || 0) + 1);
+  const ks = [...keys.entries()].sort((a, b) => b[1] - a[1]);
+  const sm = $('#pvrMap'), pm = sm.value;
+  sm.innerHTML = ks.map(([k, n]) => { const [m, im] = k.split('-'); return `<option value="${k}">${esc(MAPS[m] ?? 'Map ' + m)}${mapCnt.get(m) > 1 ? `・面${im}` : ''}（${n}試合）</option>`; }).join('');
+  if(keys.has(pm)) sm.value = pm;
+  const roles = new Map();
+  for(const g of list){ if(g.cond === 'nogame') continue; const p = routeMe(g, name); if(p){ const l = roleLabel(p); roles.set(l, (roles.get(l) || 0) + 1); } }
+  const sr = $('#pvrRole'), pr = sr.value;
+  sr.innerHTML = '<option value="">役職：すべて</option>' + [...roles.entries()].sort((a, b) => b[1] - a[1]).map(([l, n]) => `<option value="${esc(l)}">${esc(l)}（${n}回）</option>`).join('');
+  if(roles.has(pr)) sr.value = pr;
+}
+function routeOpts(){
+  return { fk: $('#pvrMap').value, mode: $('#pvrMode').value, role: $('#pvrRole').value, res: $('#pvrRes').value, turn: $('#pvrTurn').value,
+    crew: $('#pvrCrew').checked, imp: $('#pvrImp').checked, ghost: $('#pvrGhost').checked, kill: $('#pvrKill').checked, killed: $('#pvrKilled').checked, vent: $('#pvrVent').checked };
+}
+// 全経路を hc（幅・高さは設定済み）に描く。同じ条件なら前に描いた絵を使い回す（use＝true のとき）。
+// 戻り値：{ games, kills, killed, hits } か、描けないときの文字
+function drawRouteOn(hc, list, name, o, d, use){
+  const W = hc.width, H = hc.height, x = hc.getContext('2d');
+  x.clearRect(0, 0, W, H);
+  const gs = list.filter(g => g.cond !== 'nogame' && routeKey(g) === o.fk && routeMe(g, name));
+  if(!gs.length) return 'データなし';
+  const f = floorOf(gs[0]);
+  if(!f) return 'このマップの形がわかりません';
+  const key = JSON.stringify([o, name, W, H, d, gs.map(g => g.id), f.w, f.h, f.minX, f.maxY]);
+  if(use && routeCache && routeCache.key === key){ x.drawImage(routeCache.cv, 0, 0); return routeCache.info; }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const s = Math.min(W / f.w, H / f.h) * 0.97;
+  const ox = (W - f.w * s) / 2 - f.minX * s, oy = (H - f.h * s) / 2 + f.maxY * s;
+  const X = v => ox + v * s, Y = v => oy - v * s;
+  c.globalAlpha = 0.35; c.drawImage(f.cv, X(f.minX), Y(f.maxY), f.w * s, f.h * s); c.globalAlpha = 1;
+  const segOfT = (g, t) => g.segs.findIndex(sg => t >= sg.absStart - 0.5 && t <= sg.absEnd + 1.5);
+  const turnOk = i => !o.turn || (o.turn === '1' ? i === 0 : i >= 1);
+  let nGames = 0, nKill = 0, nKilled = 0;
+  const hits = [], vents = [];
+  // 線のとき：試合ごと・ターンごと・色ごとに1本の道として描く（同じ道を何度通っても1本ぶんの濃さで、試合を重ねると濃くなる）
+  const lineW = Math.max(1.6 * d, 0.1 * s);
+  const cell = 0.3, gw = Math.ceil(f.w / cell) + 2, gh = Math.ceil(f.h / cell) + 2, grid = o.mode === 'dens' ? new Float32Array(gw * gh) : null;
+  for(const g of gs){
+    const me = routeMe(g, name), pid = me.playerId;
+    if(o.role && roleLabel(me) !== o.role) continue;
+    const win = g.winners.has(pid);
+    if(o.res === 'win' && !win) continue;
+    if(o.res === 'lose' && win) continue;
+    nGames++;
+    const team = isRed(me) ? 'imp' : 'crew';
+    g.segs.forEach((sg, si) => {
+      if(!turnOk(si)) return;
+      const t = sg.tracks.get(pid); if(!t) return;
+      const p = t.points || [], st = t.states || [], n = p.length / 2;
+      let pen = null, prevVent = false;
+      const paths = { a: new Path2D(), g: new Path2D() };
+      for(let i = 0; i < n; i++){
+        const px = p[2 * i], py = p[2 * i + 1], b = st[i] || 0;
+        const ghost = !!(b & 1), vent = !!(b & 4) && !ghost;
+        if(vent && !prevVent && o.vent && o[team]) vents.push([px, py]);
+        prevVent = vent;
+        if(vent){ pen = null; continue; }
+        const cls = ghost ? 'g' : 'a';
+        if(ghost ? !o.ghost : !o[team]){ pen = null; continue; }
+        if(grid){
+          const gx = Math.floor((px - f.minX) / cell), gy = Math.floor((f.maxY - py) / cell);
+          if(gx >= 0 && gy >= 0 && gx < gw && gy < gh) grid[gy * gw + gx] += sg.interval;
+        }
+        if(pen && (pen.cls !== cls || Math.hypot(px - pen.x, py - pen.y) > 2.2)) pen = null;
+        if(!pen){ paths[cls].moveTo(X(px), Y(py)); paths[cls].lineTo(X(px) + 0.01, Y(py)); } else paths[cls].lineTo(X(px), Y(py));
+        pen = { x: px, y: py, cls };
+      }
+      if(!grid){
+        c.lineCap = c.lineJoin = 'round'; c.lineWidth = lineW;
+        c.globalAlpha = 0.2; c.strokeStyle = RT_COL[team]; c.stroke(paths.a);
+        c.strokeStyle = RT_COL.ghost; c.globalAlpha = 0.16; c.stroke(paths.g);
+        c.globalAlpha = 1;
+      }
+    });
+  }
+  // 濃さ：いた時間を升目に集めて、色を付けて少しぼかす
+  if(grid){
+    const nz = Array.from(grid).filter(v => v > 0).sort((p, q) => p - q), mx = nz.length ? nz[Math.floor(nz.length * 0.95)] || nz[nz.length - 1] : 0;
+    if(mx > 0){
+      const small = document.createElement('canvas'); small.width = gw; small.height = gh;
+      const sx = small.getContext('2d'), id = sx.createImageData(gw, gh);
+      for(let i = 0; i < grid.length; i++){
+        if(!grid[i]) continue;
+        const t = Math.min(1, Math.sqrt(grid[i] / mx)), k = i * 4;
+        // 黄 → 赤（青いマップの上で見やすい色）
+        id.data[k] = 255; id.data[k + 1] = Math.round(240 - t * 190); id.data[k + 2] = Math.round(90 - t * 40); id.data[k + 3] = Math.round(60 + t * 190);
+      }
+      sx.putImageData(id, 0, 0);
+      c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      try { c.filter = `blur(${Math.max(1, cell * s * 0.6)}px)`; } catch(_) {}
+      c.drawImage(small, X(f.minX), Y(f.maxY), gw * cell * s, gh * cell * s);
+      c.restore();
+    }
+  }
+  // ベント
+  for(const [vx, vy] of vents){
+    const r = 4 * d; c.fillStyle = '#d9a6ff'; c.strokeStyle = '#1b1030'; c.lineWidth = 1.5 * d;
+    c.beginPath(); c.moveTo(X(vx), Y(vy) - r); c.lineTo(X(vx) + r, Y(vy)); c.lineTo(X(vx), Y(vy) + r); c.lineTo(X(vx) - r, Y(vy)); c.closePath(); c.fill(); c.stroke();
+  }
+  // キルの印（✕＝この人がキルした場所、☠＝この人がキルされた場所。どちらも、キルされた人がいた場所）
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const mark = (px, py, ch, col, size) => {
+    c.font = `700 ${size}px "Segoe UI Symbol","Segoe UI Emoji","Yu Gothic UI",sans-serif`;
+    c.lineWidth = 3 * d; c.strokeStyle = '#0b0d12'; c.strokeText(ch, X(px), Y(py));
+    c.fillStyle = col; c.fillText(ch, X(px), Y(py));
+  };
+  for(const g of gs){
+    const me = routeMe(g, name), pid = me.playerId;
+    if(o.role && roleLabel(me) !== o.role) continue;
+    const win = g.winners.has(pid);
+    if(o.res === 'win' && !win) continue;
+    if(o.res === 'lose' && win) continue;
+    for(const e of g.events){
+      if(e.detailTranslationKey !== 'statistics.events.kill') continue;
+      if(!turnOk(segOfT(g, e.time)) && o.turn) continue;
+      for(const tg of e.targetIds || []){
+        const pos = (e.positions || []).find(q => q.playerId === tg);
+        if(!pos) continue;
+        if(e.sourceId === pid && o.kill){ nKill++; mark(pos.x, pos.y, '✕', '#ffb347', 15 * d); hits.push({ sx: X(pos.x) / d, sy: Y(pos.y) / d, g, t: e.time, k: '✕ キルした' }); }
+        else if(tg === pid && o.killed){ nKilled++; mark(pos.x, pos.y, '☠', '#ffffff', 15 * d); hits.push({ sx: X(pos.x) / d, sy: Y(pos.y) / d, g, t: e.time, k: '☠ キルされた' }); }
+      }
+    }
+  }
+  const info = { games: nGames, kills: nKill, killed: nKilled, hits };
+  routeCache = { key, cv, info };
+  x.drawImage(cv, 0, 0);
+  return info;
+}
+function drawPvRoute(){
+  if(pageOpen !== 'player') return;
+  const hc = $('#pvRoute'), d = devicePixelRatio || 1, r = hc.getBoundingClientRect();
+  if(r.width < 2){ return; } // たたんである
+  hc.width = Math.max(1, Math.round(r.width * d)); hc.height = Math.max(1, Math.round(r.height * d));
+  const res = drawRouteOn(hc, pvRouteList, pvName, routeOpts(), d, true);
+  routeHits = typeof res === 'string' ? [] : res.hits;
+  $('#pvrNote').textContent = typeof res === 'string' ? res
+    : `${res.games} 試合ぶん${routeOpts().mode === 'line' ? '。線が濃いほど、よく通った道です' : '。赤いほど、長くいた場所です'}。` +
+      ((routeOpts().kill || routeOpts().killed) ? `✕ ${res.kills} 件・☠ ${res.killed} 件（印を押すと、その試合のその場面へ飛びます）` : '');
+}
+function routeHitAt(e){
+  const r = $('#pvRoute').getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, bd = 13;
+  for(const h of routeHits){ const dd = Math.hypot(h.sx - mx, h.sy - my); if(dd < bd){ bd = dd; best = h; } }
+  return best;
+}
+$('#pvRoute').onmousemove = e => { const h = routeHitAt(e); e.target.style.cursor = h ? 'pointer' : 'default'; e.target.title = h ? `${h.k}：${md(h.g.started)} ${noLabel(h.g)}（押すとその場面へ）` : ''; };
+$('#pvRoute').onclick = e => { const h = routeHitAt(e); if(h) goScene(h.g, h.t); };
+for(const id of ['pvrMap', 'pvrMode', 'pvrRole', 'pvrRes', 'pvrTurn', 'pvrCrew', 'pvrImp', 'pvrGhost', 'pvrKill', 'pvrKilled', 'pvrVent']) $('#' + id).onchange = drawPvRoute;
+new ResizeObserver(drawPvRoute).observe($('#pvRouteBox'));
+// 画像で保存（名前を隠す設定は📷メニューと共通）
+$('#pvrShot').onclick = async () => {
+  const o = routeOpts(), res0 = pvRouteList.some(g => g.cond !== 'nogame' && routeKey(g) === o.fk);
+  if(!res0){ toast('描けるデータがありません'); return; }
+  const W = 1200, P = 32, mapH = 640, H = 150 + mapH + 40;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const F = (w, sz) => `${w} ${sz}px "Yu Gothic UI","Segoe UI","Segoe UI Emoji",Meiryo,sans-serif`;
+  x.fillStyle = '#15171c'; x.fillRect(0, 0, W, H);
+  const who = vvHideNames ? 'P1' : pvName;
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#ffe08a'; x.font = F(700, 18); x.fillText('🗺 全経路', P, 40);
+  x.fillStyle = '#ffffff'; x.font = F(800, 38); x.fillText(`${who} の全経路`, P, 88);
+  const mapName = $('#pvrMap').selectedOptions[0] ? $('#pvrMap').selectedOptions[0].textContent : '';
+  const parts = [mapName, o.mode === 'line' ? '線' : '濃さ', o.role || '', o.res === 'win' ? '勝った試合' : o.res === 'lose' ? '負けた試合' : '', o.turn === '1' ? '1ターン目' : o.turn === 'rest' ? '2ターン目以降' : ''].filter(Boolean);
+  x.fillStyle = '#c9cdd6'; x.font = F(400, 17);
+  x.fillText(shotMask(parts.join('　・　')), P, 122);
+  const sub = document.createElement('canvas'); sub.width = W - P * 2; sub.height = mapH;
+  const res = drawRouteOn(sub, pvRouteList, pvName, o, 1, false);
+  x.fillStyle = '#0e1016'; x.fillRect(P, 150, sub.width, mapH);
+  x.drawImage(sub, P, 150);
+  x.font = F(400, 14); x.fillStyle = '#8b92a1';
+  const lg = `${typeof res === 'string' ? res : `${res.games}試合`}　青＝クルー陣営　赤＝インポスター陣営　✕＝キルした　☠＝キルされた`;
+  x.fillText(lg, P, 150 + mapH + 26);
+  x.textAlign = 'right'; x.fillText(`NoS 戦歴ビューア v${VERSION}`, W - P, 150 + mapH + 26); x.textAlign = 'left';
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+  if(!blob){ toast('画像を作れませんでした'); return; }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `nos_${vvHideNames ? 'player' : pvName}_全経路_${ymd(new Date())}.png`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('画像を保存しました。ダウンロードフォルダを確認してください');
+};
 $('#pvBtn').onclick = () => pageOpen === 'player' ? leavePage() : openPlayer(null, false);
 $('#pvClose').onclick = leavePage;
 $('#pvBack').onclick = () => openStats(true);
@@ -4166,7 +4426,7 @@ function recExit(){
   recV.pause(); recV.removeAttribute('src'); recV.load();
   if(REC.url) URL.revokeObjectURL(REC.url);
   REC.url = '';
-  document.body.classList.remove('rc-on', 'rc-lr', 'rc-tb', 'rc-over', 'rc-follow', 'rc-nogame', 'rc-idle', 'rc-pmin', 'rc-pos-bl', 'rc-pos-br', 'rc-pos-tl', 'rc-pos-tr');
+  document.body.classList.remove('rc-on', 'rc-lr', 'rc-tb', 'rc-over', 'rc-follow', 'rc-nogame', 'rc-meetvote', 'rc-idle', 'rc-pmin', 'rc-pos-bl', 'rc-pos-br', 'rc-pos-tl', 'rc-pos-tr');
   if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if(was && cur){ syncCtrl(); requestAnimationFrame(fitView); }
 }
@@ -4264,10 +4524,64 @@ function recKey(e){
 }
 
 // ---- 試合の一覧と、シークバーの印 ----
+// ---- YouTube のチャプター：録画の時刻（ずれ調整も反映）で、概要欄に貼るテキストを作る ----
+// 決まり：最初は 0:00・3つ以上・各チャプターは10秒以上
+const CH_MIN_GAP = 10;
+function recChapterList(){
+  const o = REC.opt.ch || { meet: true, exile: true, kill: false }, hide = vvHideNames, dur = recV.duration || 0;
+  const items = []; // { t（録画の秒）, title, pr（大きいほど残す）}
+  recList.forEach((g, i) => {
+    const gl = `第${i + 1}試合`, nm = id => { const p = g.players.get(id); return p ? p.name : ''; };
+    items.push({ t: recVT(g, g.segs[0].absStart) - 2, title: `${gl}（${MAPS[g.rec.mapId] ?? 'Map ' + g.rec.mapId}）`, pr: 3 });
+    if(o.meet) for(const m of g.meetings) items.push({ t: recVT(g, m.start.time), title: `${gl} 会議${m.idx}（${m.start.detailTranslationKey === 'statistics.events.emergency' ? '緊急会議' : '通報'}）`, pr: 2 });
+    if(o.exile) for(const e of g.events) if(e.detailTranslationKey === 'statistics.events.exiled'){
+      const who = hide ? '' : (e.targetIds || []).map(nm).filter(Boolean).join('・');
+      items.push({ t: recVT(g, e.time), title: `${gl} 追放${who ? '：' + who : ''}`, pr: 2 });
+    }
+    if(o.kill) for(const e of g.events) if(e.detailTranslationKey === 'statistics.events.kill'){
+      const who = hide ? '' : (e.targetIds || []).map(nm).filter(Boolean).join('・');
+      items.push({ t: recVT(g, e.time) - 1.5, title: `${gl} キル${who ? '：' + who : ''}`, pr: 1 });
+    }
+  });
+  items.sort((a, b) => a.t - b.t);
+  const out = [{ t: 0, title: '開始', pr: 9 }];
+  let dropped = 0;
+  for(const it of items){
+    if(it.t <= 0){ if(it.pr === 3 && out.length === 1) out[0].title = it.title; continue; } // 録画の始まりより前：試合の始まりなら、0:00 の名前にする
+    if(it.t > dur - CH_MIN_GAP){ dropped++; continue; } // 最後のチャプターも10秒以上にする
+    const last = out[out.length - 1];
+    if(it.t - last.t >= CH_MIN_GAP){ out.push(it); continue; }
+    // 10秒より近いときは、大事なほうを残す（0:00 は動かさない。試合の始まりが近いときは 0:00 の名前にする）
+    if(out.length === 1){ if(it.pr === 3) last.title = it.title; else dropped++; }
+    else { if(it.pr > last.pr) out[out.length - 1] = it; dropped++; }
+  }
+  return { out, dropped };
+}
+function recChRender(){
+  if(!REC.on || !$('#recCh').open) return;
+  const o = REC.opt.ch || { meet: true, exile: true, kill: false };
+  document.querySelectorAll('#recCh [data-ch]').forEach(el => el.checked = !!o[el.dataset.ch]);
+  $('#recChHide').checked = vvHideNames;
+  const { out, dropped } = recChapterList();
+  $('#recChOut').value = out.map(c => `${recFmt(Math.floor(c.t))} ${c.title}`).join('\n');
+  const w = [];
+  if(out.length < 3) w.push('チャプターが3つより少ないため、YouTube はチャプターとして認識しません（会議や追放も入れてみてください）');
+  if(dropped) w.push(`${CH_MIN_GAP}秒より近い場面や、録画の外の場面を ${dropped} 件はぶきました（YouTube は10秒以上あいていないと認識しません）`);
+  $('#recChWarn').textContent = w.join('　');
+}
+$('#recCh').addEventListener('toggle', recChRender);
+document.querySelectorAll('#recCh [data-ch]').forEach(el => el.onchange = () => { REC.opt.ch = { meet: true, exile: true, kill: false, ...(REC.opt.ch || {}), [el.dataset.ch]: el.checked }; recSave(); recChRender(); });
+$('#recChHide').onchange = e => { vvHideNames = e.target.checked; recChRender(); };
+$('#recChCopy').onclick = async () => {
+  const t = $('#recChOut').value; if(!t) return;
+  try { await navigator.clipboard.writeText(t); toast('チャプターをコピーしました。YouTube の概要欄に貼り付けてください'); }
+  catch(_) { $('#recChOut').select(); toast('自動でコピーできませんでした。選んだ文字を Ctrl+C でコピーしてください'); }
+};
 function recRenderGames(){
   recList = recGames();
   $('#recGames').innerHTML = recList.map((g, i) => `<button class="chip" data-i="${i}" title="この試合の始まりへ">${i + 1}　${recFmt(recVT(g, g.segs[0].absStart))}〜 ${esc(noLabel(g))}</button>`).join('') || '<span class="dim">この録画の時間に重なる試合がありません</span>';
   $('#recGames').querySelectorAll('button').forEach(b => b.onclick = () => { const g = recList[+b.dataset.i]; recSeekTo(recVT(g, g.segs[0].absStart) - 2); });
+  recChRender();
 }
 // 再生バーに出す範囲（秒）。ふだんは録画全体、「試合を拡大」のときは今の試合だけ
 function recSpan(){
@@ -4346,6 +4660,28 @@ function recShowAt(t){
   if(st.type === 'turn') tIn = Math.max(0, Math.min(stepLen(), t - st.seg.absStart));
   syncCtrl();
 }
+// 試合の合間：次の試合がいつ始まるかを出す
+function recGapText(vt){
+  const next = recList.find(g => recVT(g, g.segs[0].absStart) > vt);
+  if(next) return `試合の合間です（次は ${noLabel(next)} ${recFmt(recVT(next, next.segs[0].absStart))}〜）`;
+  return '最後の試合のあとです';
+}
+// 会議中：投票の結果が出る時刻（記録の voteResults の time）を過ぎてから、票を出す。追放の結果は、追放の出来事の時刻（なければ会議の終わりの少し前）から
+let recVoteKey = '';
+function recVoteUpdate(gt){
+  const el = $('#recVote'), on = step.type === 'meet';
+  if(!on){ document.body.classList.remove('rc-meetvote'); recVoteKey = ''; return; }
+  const m = step.m;
+  const tv = m.votes.length ? Math.min(...m.votes.map(v => v.time)) : Infinity;
+  const ex = m.events.find(e => e.detailTranslationKey === 'statistics.events.exiled');
+  const tr = ex ? ex.time : isFinite(m.end) ? m.end - 2.5 : (isFinite(tv) ? tv + 12 : Infinity);
+  const showV = gt >= tv, showR = gt >= tr;
+  const key = `${cur.id}|${m.idx}|${showV}|${showR}`;
+  document.body.classList.add('rc-meetvote');
+  if(key === recVoteKey) return;
+  recVoteKey = key;
+  el.innerHTML = showV ? meetHtml(m, { votes: true, result: showR }) : '<div class="hint">🗳 投票中…（結果が出るまで、票は出しません）</div>';
+}
 function recLoop(){
   if(!REC.on) return;
   const vt = recV.currentTime;
@@ -4356,12 +4692,16 @@ function recLoop(){
     if(g){
       if(g !== cur) select(g);
       recShowAt(recGT(g, vt));
+      recVoteUpdate(recGT(g, vt));
       // 今の試合を一覧で目立たせる。拡大中は、再生バーもその試合に切り替える
       const i = recList.indexOf(g);
       $('#recGames').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
       if(REC.zoomed && g !== REC.zg && !recDragging){ REC.zg = g; recRenderMarks(); recUpdateBar(); }
     }
-    $('#recNow').textContent = g ? `${noLabel(g)}・${step.label}${step.type === 'turn' ? ' ' + fmtSec(tIn) : ''}` : '試合の外';
+    if(!g){ document.body.classList.remove('rc-meetvote'); recVoteKey = ''; }
+    const gap = g ? '' : recGapText(vt);
+    $('#recGap').textContent = gap;
+    $('#recNow').textContent = g ? `${noLabel(g)}・${step.label}${step.type === 'turn' ? ' ' + fmtSec(tIn) : ''}` : gap;
     draw();
   }
   REC.raf = requestAnimationFrame(recLoop);
@@ -4403,7 +4743,7 @@ function dotBody(x, y, h, c){
 
 // ================= 新しいバージョンのお知らせ =================
 // 開いたときに GitHub で最新版の番号だけを確かめる（半日に1回。こちらから送るものはありません）
-const VERSION = '2.06';
+const VERSION = '2.1';
 const REPO = 'MandanoRyuseigun/nos-record-viewer';
 const UPD_KEY = 'nos-viewer-update';
 $('#ver').textContent = 'v' + VERSION;
