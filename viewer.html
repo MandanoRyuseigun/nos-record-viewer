@@ -609,7 +609,7 @@ body:not(.rc-over) .rcOverOnly,body.rc-over .rcSplitOnly{display:none!important}
       <div class="mapbox" id="pvHeatBox"><canvas id="pvHeat"></canvas></div>
       <h3 data-fold="route">🗺 全経路 <span class="dim">— この人の動きとキルの場所を、全試合ぶん重ねる</span></h3>
       <div class="heatbar rtbar"><select class="sel2" id="pvrMap" title="マップ"></select><select class="sel2" id="pvrMode" title="見せ方"><option value="line">線（よく通る道ほど濃い）</option><option value="dens">濃さ（いた時間が長い場所ほど濃い）</option></select><select class="sel2" id="pvrRole" title="なった役職"></select><select class="sel2" id="pvrRes" title="勝ち負け"><option value="">勝ち負け：すべて</option><option value="win">勝った試合だけ</option><option value="lose">負けた試合だけ</option></select><select class="sel2" id="pvrTurn" title="ターン"><option value="">ターン：すべて</option><option value="1">1ターン目だけ</option><option value="rest">2ターン目以降だけ</option></select></div>
-      <div class="heatbar rtbar"><label><input type="checkbox" id="pvrCrew" checked><span style="color:#4aa3ff">■</span>クルー陣営のとき</label><label><input type="checkbox" id="pvrImp" checked><span style="color:#ff5a5a">■</span>インポスター陣営のとき</label><label><input type="checkbox" id="pvrGhost"><span style="color:#c9cdd6">■</span>幽霊のとき</label><label><input type="checkbox" id="pvrKill" checked><span style="color:#ffb347">✕</span>キルした場所</label><label><input type="checkbox" id="pvrKilled" checked>☠ キルされた場所</label><label><input type="checkbox" id="pvrVent"><span style="color:#d9a6ff">◆</span>ベントに入った場所</label><button class="chip" id="pvrShot" title="いま見ている全経路を画像にして保存します（「名前を隠す」は📷メニューの設定に従います）">📷 画像で保存</button></div>
+      <div class="heatbar rtbar"><label><input type="checkbox" id="pvrCrew" checked><span style="color:#4aa3ff">■</span>クルー陣営のとき</label><label><input type="checkbox" id="pvrImp" checked><span style="color:#ff5a5a">■</span>インポスター陣営のとき</label><label title="インポスター陣営でもクルー陣営でもなく、勝った側と逆になった人（試合の勝敗から判定）"><input type="checkbox" id="pvrOther" checked><span style="color:#5fd98a">■</span>第三陣営のとき</label><label><input type="checkbox" id="pvrGhost"><span style="color:#c9cdd6">■</span>幽霊のとき</label><label><input type="checkbox" id="pvrKill" checked><span style="color:#ffb347">✕</span>キルした場所</label><label><input type="checkbox" id="pvrKilled" checked>☠ キルされた場所</label><label><input type="checkbox" id="pvrVent"><span style="color:#d9a6ff">◆</span>ベントに入った場所</label><button class="chip" id="pvrShot" title="いま見ている全経路を画像にして保存します（「名前を隠す」は📷メニューの設定に従います）">📷 画像で保存</button></div>
       <div class="small" id="pvrNote" style="margin:0 0 6px"></div>
       <div class="mapbox" id="pvRouteBox"><canvas id="pvRoute"></canvas></div>
       <h3 data-fold="games">最近の試合</h3>
@@ -1227,8 +1227,12 @@ function renderMemo(){ const t = $('#memoText'); if(cur && t.dataset.id !== cur.
 $('#memoText').addEventListener('input', e => {
   const g = games.find(x => x.id === e.target.dataset.id), v = e.target.value; if(!g) return;
   clearTimeout(renderMemo.h);
-  renderMemo.h = setTimeout(() => { const had = !!memoOf(g); setMemo(g, v); if(had !== !!memoOf(g) || $('#q').value.trim()) renderList(); }, 400);
+  renderMemo.h = setTimeout(() => { renderMemo.h = 0; const had = !!memoOf(g); setMemo(g, v); if(had !== !!memoOf(g) || $('#q').value.trim()) renderList(); }, 400);
 });
+// 打った直後に欄を離れたり、ページを閉じたり再読み込みしたりしても、最後の入力を残す（2.1.1）
+$('#memoText').addEventListener('blur', () => { if(renderMemo.h){ flushMemo(); renderList(); } });
+window.addEventListener('pagehide', flushMemo);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushMemo(); });
 // マップ画像（assets.js）が無いときの案内
 function renderMapNote(){
   const f = cur && floorOf(cur), el = $('#mapNote');
@@ -2657,7 +2661,7 @@ $('#pvhMode').onchange = drawPvHeat;
 new ResizeObserver(drawPvHeat).observe($('#pvHeatBox'));
 
 // ---- 全経路：その人の全試合の動き・キルした場所・キルされた場所を、マップごとに1枚へ重ねる ----
-const RT_COL = { crew: '#4aa3ff', imp: '#ff5a5a', ghost: '#c9cdd6' };
+const RT_COL = { crew: '#4aa3ff', imp: '#ff5a5a', other: '#5fd98a', ghost: '#c9cdd6' };
 let pvRouteList = [], routeHits = [], routeCache = null;
 // 床（マップ画像）は mapId＋inMapId ごとに別なので、マップの選択肢もその単位で分ける
 const routeKey = g => `${g.rec.mapId}-${g.rec.inMapId ?? 0}`;
@@ -2679,7 +2683,7 @@ function fillRouteCtl(){
 }
 function routeOpts(){
   return { fk: $('#pvrMap').value, mode: $('#pvrMode').value, role: $('#pvrRole').value, res: $('#pvrRes').value, turn: $('#pvrTurn').value,
-    crew: $('#pvrCrew').checked, imp: $('#pvrImp').checked, ghost: $('#pvrGhost').checked, kill: $('#pvrKill').checked, killed: $('#pvrKilled').checked, vent: $('#pvrVent').checked };
+    crew: $('#pvrCrew').checked, imp: $('#pvrImp').checked, other: $('#pvrOther').checked, ghost: $('#pvrGhost').checked, kill: $('#pvrKill').checked, killed: $('#pvrKilled').checked, vent: $('#pvrVent').checked };
 }
 // 全経路を hc（幅・高さは設定済み）に描く。同じ条件なら前に描いた絵を使い回す（use＝true のとき）。
 // 戻り値：{ games, kills, killed, hits } か、描けないときの文字
@@ -2712,7 +2716,7 @@ function drawRouteOn(hc, list, name, o, d, use){
     if(o.res === 'win' && !win) continue;
     if(o.res === 'lose' && win) continue;
     nGames++;
-    const team = isRed(me) ? 'imp' : 'crew';
+    const team = teamOf(g, me); // 第三陣営は別の色
     g.segs.forEach((sg, si) => {
       if(!turnOk(si)) return;
       const t = sg.tracks.get(pid); if(!t) return;
@@ -2815,7 +2819,7 @@ function routeHitAt(e){
 }
 $('#pvRoute').onmousemove = e => { const h = routeHitAt(e); e.target.style.cursor = h ? 'pointer' : 'default'; e.target.title = h ? `${h.k}：${md(h.g.started)} ${noLabel(h.g)}（押すとその場面へ）` : ''; };
 $('#pvRoute').onclick = e => { const h = routeHitAt(e); if(h) goScene(h.g, h.t); };
-for(const id of ['pvrMap', 'pvrMode', 'pvrRole', 'pvrRes', 'pvrTurn', 'pvrCrew', 'pvrImp', 'pvrGhost', 'pvrKill', 'pvrKilled', 'pvrVent']) $('#' + id).onchange = drawPvRoute;
+for(const id of ['pvrMap', 'pvrMode', 'pvrRole', 'pvrRes', 'pvrTurn', 'pvrCrew', 'pvrImp', 'pvrOther', 'pvrGhost', 'pvrKill', 'pvrKilled', 'pvrVent']) $('#' + id).onchange = drawPvRoute;
 new ResizeObserver(drawPvRoute).observe($('#pvRouteBox'));
 // 画像で保存（名前を隠す設定は📷メニューと共通）
 $('#pvrShot').onclick = async () => {
@@ -2839,7 +2843,7 @@ $('#pvrShot').onclick = async () => {
   x.fillStyle = '#0e1016'; x.fillRect(P, 150, sub.width, mapH);
   x.drawImage(sub, P, 150);
   x.font = F(400, 14); x.fillStyle = '#8b92a1';
-  const lg = `${typeof res === 'string' ? res : `${res.games}試合`}　青＝クルー陣営　赤＝インポスター陣営　✕＝キルした　☠＝キルされた`;
+  const lg = `${typeof res === 'string' ? res : `${res.games}試合`}　青＝クルー陣営　赤＝インポスター陣営　緑＝第三陣営　✕＝キルした　☠＝キルされた`;
   x.fillText(lg, P, 150 + mapH + 26);
   x.textAlign = 'right'; x.fillText(`NoS 戦歴ビューア v${VERSION}`, W - P, 150 + mapH + 26); x.textAlign = 'left';
   const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
@@ -4531,7 +4535,7 @@ function recChapterList(){
   const o = REC.opt.ch || { meet: true, exile: true, kill: false }, hide = vvHideNames, dur = recV.duration || 0;
   const items = []; // { t（録画の秒）, title, pr（大きいほど残す）}
   recList.forEach((g, i) => {
-    const gl = `第${i + 1}試合`, nm = id => { const p = g.players.get(id); return p ? p.name : ''; };
+    const gl = noLabel(g), nm = id => { const p = g.players.get(id); return p ? p.name : ''; };
     items.push({ t: recVT(g, g.segs[0].absStart) - 2, title: `${gl}（${MAPS[g.rec.mapId] ?? 'Map ' + g.rec.mapId}）`, pr: 3 });
     if(o.meet) for(const m of g.meetings) items.push({ t: recVT(g, m.start.time), title: `${gl} 会議${m.idx}（${m.start.detailTranslationKey === 'statistics.events.emergency' ? '緊急会議' : '通報'}）`, pr: 2 });
     if(o.exile) for(const e of g.events) if(e.detailTranslationKey === 'statistics.events.exiled'){
@@ -4567,6 +4571,8 @@ function recChRender(){
   const w = [];
   if(out.length < 3) w.push('チャプターが3つより少ないため、YouTube はチャプターとして認識しません（会議や追放も入れてみてください）');
   if(dropped) w.push(`${CH_MIN_GAP}秒より近い場面や、録画の外の場面を ${dropped} 件はぶきました（YouTube は10秒以上あいていないと認識しません）`);
+  const len = $('#recChOut').value.length;
+  if(len > 4800) w.push(`文字が ${len} 字あり、YouTube の概要欄の上限（5000字）を超えるかもしれません。キルや会議を外して減らしてください`);
   $('#recChWarn').textContent = w.join('　');
 }
 $('#recCh').addEventListener('toggle', recChRender);
@@ -4675,12 +4681,14 @@ function recVoteUpdate(gt){
   const tv = m.votes.length ? Math.min(...m.votes.map(v => v.time)) : Infinity;
   const ex = m.events.find(e => e.detailTranslationKey === 'statistics.events.exiled');
   const tr = ex ? ex.time : isFinite(m.end) ? m.end - 2.5 : (isFinite(tv) ? tv + 12 : Infinity);
-  const showV = gt >= tv, showR = gt >= tr;
-  const key = `${cur.id}|${m.idx}|${showV}|${showR}`;
+  // 出すのは、今の時刻までに結果が出た投票だけ（投票の記録が2つ以上あっても、後の票を先に見せない）。
+  // 投票の記録が無い会議でも、追放の時刻を過ぎたら結果を出す（2.1.1）
+  const vs = m.votes.filter(v => gt >= v.time), showR = gt >= tr;
+  const key = `${cur.id}|${m.idx}|${vs.length}|${showR}`;
   document.body.classList.add('rc-meetvote');
   if(key === recVoteKey) return;
   recVoteKey = key;
-  el.innerHTML = showV ? meetHtml(m, { votes: true, result: showR }) : '<div class="hint">🗳 投票中…（結果が出るまで、票は出しません）</div>';
+  el.innerHTML = (vs.length || showR) ? meetHtml(vs.length === m.votes.length ? m : { ...m, votes: vs }, { votes: true, result: showR }) : '<div class="hint">🗳 投票中…（結果が出るまで、票は出しません）</div>';
 }
 function recLoop(){
   if(!REC.on) return;
@@ -4743,7 +4751,7 @@ function dotBody(x, y, h, c){
 
 // ================= 新しいバージョンのお知らせ =================
 // 開いたときに GitHub で最新版の番号だけを確かめる（半日に1回。こちらから送るものはありません）
-const VERSION = '2.1';
+const VERSION = '2.1.1';
 const REPO = 'MandanoRyuseigun/nos-record-viewer';
 const UPD_KEY = 'nos-viewer-update';
 $('#ver').textContent = 'v' + VERSION;
